@@ -24,6 +24,7 @@ import {
   Tag,
 } from "@douyinfe/semi-ui";
 import {
+  IconDownload,
   IconArticle,
   IconFolder,
   IconGridStroked,
@@ -212,6 +213,12 @@ function Admin() {
       if (res.status === 401) {
         logout();
         throw Error(url === "login" ? "用户名或密码错误" : "请重新登录");
+      }
+      if (res.ok && url === "admin/backup") {
+        const name = res.headers.get("Content-Disposition")?.match(/blog-backup-\d{8}-\d{6}\.zip/)?.[0];
+        if (!name || !res.headers.get("Content-Type")?.startsWith("application/zip"))
+          throw Error("备份格式异常，请重试");
+        return { name, blob: await res.blob() };
       }
       const result = await res.json().catch(() => null);
       if (!res.ok)
@@ -1054,6 +1061,23 @@ function Picker({ buttonText = "选择图片", images, pick, upload, label, curr
 }
 function Settings({ site, S, api, profile, library }) {
   const [data, D] = useState(site);
+  const [backingUp, setBackingUp] = useState(false);
+  async function backup() {
+    setBackingUp(true);
+    try {
+      const file = await api("admin/backup");
+      if (!file) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file.blob);
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } finally {
+      setBackingUp(false);
+    }
+  }
   const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
   const field = (k, v) => D((prev) => ({ ...prev, [k]: v }));
   const fields = profile
@@ -1156,6 +1180,21 @@ function Settings({ site, S, api, profile, library }) {
             撤销更改
           </Button>
         </div>
+        {!profile && (
+          <section className="flex site-backup">
+            <div>
+              <Typography.Text strong>数据备份</Typography.Text>
+              <div>
+                <Typography.Text type="secondary" size="small">
+                  下载数据库和图片库的 ZIP 压缩包，不含登录凭据和本地配置。
+                </Typography.Text>
+              </div>
+            </div>
+            <Button size="large" icon={<IconDownload />} loading={backingUp} onClick={backup}>
+              {backingUp ? "正在打包…" : "一键备份"}
+            </Button>
+          </section>
+        )}
       </div>
     </Card>
   );

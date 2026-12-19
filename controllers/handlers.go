@@ -11,6 +11,7 @@ type Handlers struct {
 	db                      *sql.DB
 	config                  config.Config
 	auth                    sync.RWMutex
+	backup                  sync.Mutex
 	loginSlots, uploadSlots chan struct{}
 }
 

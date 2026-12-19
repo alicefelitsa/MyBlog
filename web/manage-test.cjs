@@ -232,6 +232,11 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(actual, [rows, "16px", "24px"]);
     }
     await click("站点设置");
+    const backupDownload = p.waitForEvent("download");
+    await click("一键备份");
+    const backupFile = await backupDownload;
+    assert.match(backupFile.suggestedFilename(), /^blog-backup-\d{8}-\d{6}\.zip$/);
+    assert.equal(await backupFile.failure(), null);
     await checkArea("站点描述", 5);
     await checkBorder(".settings .semi-input-textarea-wrapper");
     await checkInputs(".settings");

@@ -7,6 +7,7 @@ import (
 )
 
 func registerAdmin(admin *gin.RouterGroup, h *controllers.Handlers) {
+	admin.GET("/backup", h.Backup)
 	admin.GET("/account", h.Account)
 	admin.PUT("/password", h.ChangePassword)
 	admin.PUT("/site", h.SaveSite)

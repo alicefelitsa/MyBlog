@@ -252,6 +252,12 @@ p {
 small {
   font-size: var(--semi-font-size-small);
 }
+.site-backup {
+  justify-content: space-between;
+  border-top: 1px solid var(--semi-color-border);
+  margin-top: 12px;
+  padding-top: 20px;
+}
 .settings {
   max-width: 760px;
 }

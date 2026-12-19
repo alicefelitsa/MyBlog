@@ -127,11 +127,15 @@ func MediaPath(db Reader, url string) (string, error) {
 	if err := db.QueryRow("select path from media where url=?", url).Scan(&path); err != nil {
 		return "", err
 	}
-	match := imageName.FindStringSubmatch(path)
-	if match == nil || url != imageURL+match[1] {
+	if !validMediaPath(url, path) {
 		return "", Invalid
 	}
 	return path, nil
+}
+
+func validMediaPath(url, path string) bool {
+	match := imageName.FindStringSubmatch(path)
+	return match != nil && url == imageURL+match[1]
 }
 
 func deleteMedia(db *sql.DB, urls []string) error {
