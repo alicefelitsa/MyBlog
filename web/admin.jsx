@@ -525,6 +525,7 @@ function Admin() {
                 empty="还没有图片，上传后可用作封面、头像和正文配图。"
                 renderCard={({ src, index }, checked, onCheck) => (
                   <MediaCard
+                    domain={site?.domain}
                     key={src}
                     {...{ src, index, checked, onCheck }}
                     onPreview={() => showPreview({ src: images, index })}
@@ -797,10 +798,10 @@ function Terms({ terms, posts, api, load, kind }) {
     </Card>
   );
 }
-function MediaCard({ src, index, checked, onCheck, onPreview }) {
+function MediaCard({ domain, src, index, checked, onCheck, onPreview }) {
   const [dimensions, setDimensions] = useState("");
   async function copyLink() {
-    const url = location.origin + src;
+    const url = (domain || location.origin) + src;
     try {
       await navigator.clipboard.writeText(url);
       Toast.success("已复制图片链接");
@@ -1167,6 +1168,7 @@ function Settings({ site, S, api, profile, library }) {
       ]
     : [
         ["站点名称", "title", 32],
+        ["站点域名", "domain", 300],
         ["站点描述", "description", 200],
         ["首页每页文章数", "homePageSize", 12],
         ["全部文章每页文章数", "archivePageSize", 30],
@@ -1212,6 +1214,14 @@ function Settings({ site, S, api, profile, library }) {
         </>
       )}
       {fields.map(([label, key, n]) => {
+        if (key === "domain") return (
+          <div key={key}>
+            <Typography.Text strong>{label}</Typography.Text>
+            <Input size="large" aria-label={label} placeholder="https://blog.example.com"
+              maxLength={n} value={data.domain || ""} onChange={v => field(key, v)} />
+            <small>用于查看博客和复制图片链接。省略协议时默认使用 HTTPS，留空则使用当前访问地址。</small>
+          </div>
+        );
         if (key === "homePageSize" || key === "archivePageSize") return (
           <div key={key}>
             <Typography.Text strong>{label}</Typography.Text>

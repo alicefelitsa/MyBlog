@@ -257,6 +257,7 @@ const { chromium } = require("playwright-core"),
     await checkBorder(".settings .semi-input-textarea-wrapper");
     await checkInputs(".settings");
     await p.getByPlaceholder("站点名称").fill("测试站点");
+    await p.getByLabel("站点域名").fill(" Blog.Example.com/ ");
     const homeSize = p.getByPlaceholder("1 至 100 篇，默认 12 篇");
     assert.equal(await homeSize.inputValue(), "12");
     await homeSize.fill("3");
@@ -266,6 +267,8 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("ICP备案号").fill("  测试ICP备00000000号-1  ");
     await click("保存设置");
     await p.getByText("已保存，刷新前台即可查看").first().waitFor();
+    assert.equal(await p.getByLabel("站点域名").inputValue(), "https://blog.example.com");
+    assert.equal((await (await p.request.get(url + "/api/site")).json()).domain, "https://blog.example.com");
     await click("个人资料");
     const aboutEditor = p.locator('.md-content[aria-label="关于我"]');
     await aboutEditor.waitFor();
@@ -697,7 +700,7 @@ const { chromium } = require("playwright-core"),
       await api("terms/" + t.ID, "DELETE");
     await api("media/" + src.split("/").pop(), "DELETE", undefined, 409);
     const site = await (await p.request.get(url + "/api/site")).json();
-    await api("site", "PUT", { ...site, avatar: "", icp: "" });
+    await api("site", "PUT", { ...site, avatar: "", icp: "", domain: "" });
     await api("media/" + src.split("/").pop(), "DELETE");
     assert.equal((await p.request.get(url + src)).status(), 404);
     assert.equal(

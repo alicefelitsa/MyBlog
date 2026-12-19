@@ -168,7 +168,7 @@ export default function Toolbar({
           type="tertiary"
           icon={<IconExternalOpen />}
           className="blog-link"
-          onClick={() => window.open("/", "_blank", "noopener,noreferrer")}
+          onClick={() => window.open(site?.domain || "/", "_blank", "noopener,noreferrer")}
           title="查看博客"
           aria-label="查看博客"
         >

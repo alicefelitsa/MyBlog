@@ -54,6 +54,9 @@ func (h *Handlers) Site(x *gin.Context) {
 	} else if e == sql.ErrNoRows {
 		e = nil
 	}
+	if site != nil {
+		site["domain"], _ = siteOrigin(site["domain"])
+	}
 	respond(x, site, e)
 }
 
@@ -63,7 +66,7 @@ func (h *Handlers) SaveSite(x *gin.Context) {
 		respond(x, nil, models.Invalid)
 		return
 	}
-	limits := map[string]int{"title": 32, "description": 200, "footer": 100, "icp": 64, "homePageSize": 3, "archivePageSize": 3, "name": 24, "bio": 100, "about": 5000, "email": 254, "github": 500, "avatar": 100}
+	limits := map[string]int{"domain": 300, "title": 32, "description": 200, "footer": 100, "icp": 64, "homePageSize": 3, "archivePageSize": 3, "name": 24, "bio": 100, "about": 5000, "email": 254, "github": 500, "avatar": 100}
 	for k, v := range data {
 		v = strings.TrimSpace(v)
 		data[k] = v
@@ -72,6 +75,12 @@ func (h *Handlers) SaveSite(x *gin.Context) {
 			return
 		}
 	}
+	origin, valid := siteOrigin(data["domain"])
+	if !valid {
+		reject(x, 400, "请填写有效的站点域名，如 https://blog.example.com，不含路径或参数")
+		return
+	}
+	data["domain"] = origin
 	for key, label := range map[string]string{"homePageSize": "首页", "archivePageSize": "全部文章"} {
 		v, ok := data[key]
 		if !ok {
