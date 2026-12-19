@@ -4,10 +4,8 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"folio/config"
-	"folio/controllers"
 	"folio/models"
-	"folio/views"
-	"github.com/gin-gonic/gin"
+	"folio/routers"
 	"golang.org/x/crypto/bcrypt"
 	"net/http/httptest"
 	"os"
@@ -41,6 +39,7 @@ func TestMigration(t *testing.T) {
 		t.Fatal(posts, e)
 	}
 }
+
 func TestBrowser(t *testing.T) {
 	if os.Getenv("BLOG_BROWSER_TEST") != "1" {
 		t.Skip("set BLOG_BROWSER_TEST=1 to run with Chrome")
@@ -52,9 +51,7 @@ func TestBrowser(t *testing.T) {
 	defer db.Close()
 	pass := rand.Text()
 	hash, _ := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.MinCost)
-	r := gin.New()
-	controllers.Mount(r, db, config.Config{CredentialsPath: filepath.Join(t.TempDir(), "credentials.json"), Hash: hash, Key: []byte(rand.Text() + rand.Text()), Admin: "admin", Name: "Momo"})
-	views.Mount(r)
+	r := routers.New(db, config.Config{CredentialsPath: filepath.Join(t.TempDir(), "credentials.json"), Hash: hash, Key: []byte(rand.Text() + rand.Text()), Admin: "admin", Name: "Momo"})
 	server := httptest.NewServer(r)
 	defer server.Close()
 	cmd := exec.Command("node", "web/manage-test.cjs")

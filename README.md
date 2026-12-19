@@ -50,7 +50,7 @@ Git 只保存已提交的版本。修改后用 `git status` 和 `git diff` 检�
 ## 开发
 使用 Go 1.27.1 和 Node.js 24，PowerShell 在项目根目录运行 ./build.ps1 构建 Windows amd64，或 ./build.ps1 linux 构建 Linux amd64。首次自动安装锁定依赖。构建前停止旧进程。
 
-web 为 Vite 工程，Vue 3 前台与 React 18 + Semi Design 后台按路径分别加载。views/dist 由 Vite 生成，views/static.go 通过 go:embed 打包。controllers 处理 Gin API 和 JWT，models 管理 SQLite，config 读取设置。
+web 为 Vite 工程，Vue 3 前台与 React 18 + Semi Design 后台按路径分别加载。views/dist 由 Vite 生成，views/static.go 通过 go:embed 打包。routers/router.go 统一注册 Gin 中间件和路由，web.go 管理页面和静态资源，api.go 管理公开接口，admin.go 管理需要登录的后台接口。controllers 处理业务请求和 JWT，models 管理 SQLite，config 读取设置。
 
 在本地测试实例运行 node web/check.cjs 可用 Chrome 检查桌面和手机首页及后台文章增删改。测试会临时发布一篇文章，请勿在生产环境运行。
 
