@@ -245,9 +245,28 @@ const { chromium } = require("playwright-core"),
       assert.equal(spacing.inset, spacing.side);
       assert.ok(spacing.height >= 44);
     }
+    async function checkTabScroll(width, height) {
+      await p.setViewportSize({ width, height });
+      const result = await p.locator(".site-tabs").evaluate(tabs => {
+        const area = tabs.querySelector(".semi-tabs-content");
+        const bar = tabs.querySelector(".semi-tabs-bar");
+        const top = bar.getBoundingClientRect().top;
+        area.scrollTop = area.scrollHeight;
+        const save = area.querySelector(".settings .semi-button");
+        const workspace = tabs.closest(".workspace");
+        return {
+          scrolled: area.scrollTop > 0,
+          fixed: top === bar.getBoundingClientRect().top,
+          reachable: save.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          outer: workspace.scrollHeight <= workspace.clientHeight + 1,
+        };
+      });
+      assert.deepEqual(result, { scrolled: true, fixed: true, reachable: true, outer: true });
+    }
     await click("站点设置");
     await checkSettingsSpacing();
     await p.getByPlaceholder("站点名称").fill("切换时保留");
+    await checkTabScroll(1320, 650);
     await click("备份与恢复");
     const backupDownload = p.waitForEvent("download");
     await click("一键备份");
@@ -256,8 +275,10 @@ const { chromium } = require("playwright-core"),
     assert.equal(await backupFile.failure(), null);
     await click("基本设置");
     assert.equal(await p.getByPlaceholder("站点名称").inputValue(), "切换时保留");
+    // Earlier tag-save notifications can cover the tabs when the viewport narrows.
+    await p.locator(".semi-toast-wrapper .semi-toast").first().waitFor({ state: "detached", timeout: 10000 });
+    await checkTabScroll(390, 760);
     await click("备份与恢复");
-    await p.setViewportSize({ width: 390, height: 760 });
     await p.getByText("一键恢复", { exact: true }).waitFor();
     await checkSettingsSpacing();
     assert.ok(await p.locator(".site-tabs").evaluate(el => el.scrollWidth <= el.clientWidth + 1));

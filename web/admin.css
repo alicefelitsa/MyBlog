@@ -252,7 +252,27 @@ p {
 small {
   font-size: var(--semi-font-size-small);
 }
-/* Let the tab hit area include the card's top inset. */
+/* Full-page tab cards scroll below the tab bar. */
+.workspace:has(> .semi-card > .semi-card-body > .semi-tabs) {
+  overflow: hidden;
+}
+.workspace > .semi-card:has(> .semi-card-body > .semi-tabs),
+.workspace > .semi-card > .semi-card-body:has(> .semi-tabs),
+.workspace > .semi-card > .semi-card-body > .semi-tabs {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+}
+.workspace > .semi-card > .semi-card-body > .semi-tabs {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace > .semi-card > .semi-card-body > .semi-tabs > .semi-tabs-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .workspace > .semi-card > .semi-card-body:has(> .site-tabs) {
   padding-top: 0;
 }
@@ -290,7 +310,7 @@ small {
   display: block;
   margin-bottom: 6px;
 }
-body:has(.semi-modal-wrap) :is(.workspace, .table-scroll, .semi-sidesheet-body, .admin-sider) {
+body:has(.semi-modal-wrap) :is(.workspace, .semi-tabs-content, .table-scroll, .semi-sidesheet-body, .admin-sider) {
   overflow: hidden;
 }
 body .semi-modal-wrap {
