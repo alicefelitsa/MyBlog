@@ -231,7 +231,22 @@ const { chromium } = require("playwright-core"),
         });
       assert.deepEqual(actual, [rows, "16px", "24px"]);
     }
+    async function checkSettingsSpacing() {
+      const spacing = await p.locator(".site-tabs").evaluate(tabs => {
+        const card = tabs.closest(".semi-card-body");
+        const tab = tabs.querySelector(".semi-tabs-tab");
+        const top = tab.getBoundingClientRect().top - card.getBoundingClientRect().top;
+        return {
+          inset: top + parseFloat(getComputedStyle(tab).paddingTop),
+          side: parseFloat(getComputedStyle(card).paddingLeft),
+          height: tab.getBoundingClientRect().height,
+        };
+      });
+      assert.equal(spacing.inset, spacing.side);
+      assert.ok(spacing.height >= 44);
+    }
     await click("站点设置");
+    await checkSettingsSpacing();
     await p.getByPlaceholder("站点名称").fill("切换时保留");
     await click("备份与恢复");
     const backupDownload = p.waitForEvent("download");
@@ -244,6 +259,7 @@ const { chromium } = require("playwright-core"),
     await click("备份与恢复");
     await p.setViewportSize({ width: 390, height: 760 });
     await p.getByText("一键恢复", { exact: true }).waitFor();
+    await checkSettingsSpacing();
     assert.ok(await p.locator(".site-tabs").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await p.setViewportSize({ width: 1320, height: 900 });
     const chooseBackup = p.waitForEvent("filechooser");

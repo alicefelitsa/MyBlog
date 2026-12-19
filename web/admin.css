@@ -252,17 +252,25 @@ p {
 small {
   font-size: var(--semi-font-size-small);
 }
-.site-tabs .settings {
-  padding-top: 20px;
+/* Let the tab hit area include the card's top inset. */
+.workspace > .semi-card > .semi-card-body:has(> .site-tabs) {
+  padding-top: 0;
+}
+.site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
+  padding-block: 20px var(--block-space);
+}
+.site-tabs .semi-tabs-content {
+  padding-block: var(--block-space) 0;
 }
 .backup-panel {
   max-width: 760px;
 }
 .site-backup {
   justify-content: space-between;
-  padding: 24px 0;
 }
 .site-backup + .site-backup {
+  margin-top: var(--block-space);
+  padding-top: var(--block-space);
   border-top: 1px solid var(--semi-color-border);
 }
 .site-backup > div {
@@ -741,8 +749,11 @@ body .semi-modal-body {
   .totals .semi-card-body {
     padding: 10px !important;
   }
+  .site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
+    padding-top: var(--block-space);
+  }
   .workspace > .semi-card > .semi-card-body {
-    padding: 12px;
+    padding: var(--block-space);
   }
   .table-pages .semi-page-item {
     margin-inline: 0;
