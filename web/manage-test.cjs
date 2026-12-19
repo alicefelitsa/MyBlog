@@ -728,6 +728,10 @@ const { chromium } = require("playwright-core"),
     await visitor.getByText("提交留言").click();
     await visitor.getByText(/留言已提交/).waitFor();
     await click("留言管理");
+    const boardStatus = p.locator(".semi-select:not(.table-pages *)");
+    await boardStatus.getByText("全部 · 1", { exact: true }).waitFor();
+    await boardStatus.click();
+    await p.getByText(/待审核 · 1/).click();
     await click("通过");
     await p.locator("tbody tr[data-row-key]").waitFor({ state: "hidden" });
     await p.locator(".semi-select:not(.table-pages *)").click();

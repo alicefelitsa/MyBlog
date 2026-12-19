@@ -75,7 +75,13 @@ const nav = computed(() => [
 const categories = computed(() => [
   ...new Set(["全部", ...posts.value.map((p) => p.Category)]),
 ]);
-const tags = computed(() => [...new Set(posts.value.flatMap((p) => p.Tags))]);
+const tags = computed(() => {
+  const counts = new Map();
+  for (const post of posts.value) {
+    for (const name of post.Tags ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+});
 const tagPalette = ["#a6d1fa", "#c7b6fa", "#a0ddbf", "#ffda81", "#f2b4c9"];
 const tagStyles = computed(() => new Map(
   tags.value.map((name, i) => [name, { "--tint": tagPalette[i % tagPalette.length] }]),

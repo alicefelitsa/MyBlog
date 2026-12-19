@@ -165,7 +165,7 @@ export function Moderation({ api, board, posts }) {
     }
   }
   const [items, S] = useState([]),
-    [filter, F] = useListFilter(listKey, "status", "pending"),
+    [filter, F] = useListFilter(listKey, "status", board ? "all" : "pending"),
     [query, Q] = useListFilter(listKey, "search", "");
   async function load() {
     const data = await api("admin/comments");
