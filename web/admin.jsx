@@ -1269,12 +1269,11 @@ function Settings({ site, S, api, profile, library }) {
           </div>
         );
       })}
-      {profile && actions}
     </div>
   );
   return (
-    <Card>
-      {profile ? form : (
+    <Card className="settings-card">
+      {profile ? <div className="settings-scroll">{form}</div> : (
         <Tabs activeKey={tab} onChange={setTab} className="site-tabs">
           <TabPane itemKey="general" tab="基本设置">{form}</TabPane>
           <TabPane itemKey="backup" tab="备份与恢复">
@@ -1282,7 +1281,7 @@ function Settings({ site, S, api, profile, library }) {
           </TabPane>
         </Tabs>
       )}
-      {!profile && tab === "general" && actions}
+      {(profile || tab === "general") && actions}
     </Card>
   );
 }

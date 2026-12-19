@@ -245,6 +245,32 @@ const { chromium } = require("playwright-core"),
       assert.equal(spacing.inset, spacing.side);
       assert.ok(spacing.height >= 44);
     }
+    async function checkFixedActions(lastField, buttons) {
+      const original = p.viewportSize();
+      for (const width of [1320, 390]) {
+        await p.setViewportSize({ width, height: 560 });
+        const result = await p.locator(".settings-card").evaluate((card, placeholder) => {
+          const area = card.querySelector(".settings-scroll");
+          const footer = card.querySelector(".settings-actions");
+          const workspace = card.closest(".workspace");
+          const last = area.querySelector('[placeholder="' + placeholder + '"]');
+          area.scrollTop = 0;
+          const top = footer.getBoundingClientRect().top;
+          area.scrollTop = area.scrollHeight;
+          const atBottom = area.scrollTop > 0 && last.getBoundingClientRect().bottom <= top;
+          const fixed = top === footer.getBoundingClientRect().top &&
+            footer.getBoundingClientRect().bottom <= workspace.getBoundingClientRect().bottom;
+          area.scrollTop = 0;
+          return {
+            atBottom, fixed,
+            outer: workspace.scrollHeight <= workspace.clientHeight + 1,
+            buttons: footer.querySelectorAll("button").length,
+          };
+        }, lastField);
+        assert.deepEqual(result, { atBottom: true, fixed: true, outer: true, buttons });
+      }
+      await p.setViewportSize(original);
+    }
     async function checkTabScroll(width, height) {
       await p.setViewportSize({ width, height });
       const result = await p.locator(".site-tabs").evaluate(tabs => {
@@ -314,6 +340,7 @@ const { chromium } = require("playwright-core"),
     await click("个人资料");
     const aboutEditor = p.locator('.md-content[aria-label="关于我"]');
     await aboutEditor.waitFor();
+    await checkFixedActions("GitHub 主页", 2);
     const initialAbout = await aboutEditor.innerText();
     await aboutEditor.fill("测试简介");
     await click("撤销更改");
@@ -708,6 +735,7 @@ const { chromium } = require("playwright-core"),
     await click("互动设置");
     await checkArea("留言板介绍", 3);
     await checkArea("友链页介绍", 3);
+    await checkFixedActions("友链页介绍", 1);
     await p.getByPlaceholder("留言板介绍").fill("新的介绍");
     await p.locator(".settings .semi-switch").nth(2).click();
     const changed = p.waitForResponse((r) => r.url().endsWith("admin/social"));

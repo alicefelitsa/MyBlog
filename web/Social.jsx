@@ -21,61 +21,65 @@ export function SocialSettings({ api }) {
   if (!data) return <Spin />;
   const change = (k) => (v) => D((old) => ({ ...old, [k]: v }));
   return (
-    <Card>
-      <div className="stack settings">
-        <DataTable
-          width={515}
-          rows={[
-            [
-              "Replies",
-              "允许访客回复",
-              "适用于文章和留言板。关闭后保留历史回复，博主仍可在后台回复。",
-            ],
-            [
-              "Review",
-              "文章评论审核",
-              "开启后，访客评论及回复需审核通过才公开。",
-            ],
-            [
-              "Board",
-              "启用留言板",
-              "关闭后隐藏菜单和页面，已保存的留言仍可管理。",
-            ],
-            ["BoardReview", "留言板审核", "关闭后，新留言及回复直接公开。"],
-            ["Links", "启用友情链接", "关闭后隐藏友链菜单和页面。"],
-          ].map(([ID, name, hint]) => ({ ID, name, hint }))}
-          columns={[
-            { title: "设置项", dataIndex: "name", width: 145 },
-            { title: "说明", dataIndex: "hint" },
-            {
-              title: "启用",
-              key: "switch",
-              width: 82,
-              render: (_, item) => (
-                <Switch
-                  aria-label={item.name}
-                  checked={data[item.ID]}
-                  onChange={change(item.ID)}
-                />
-              ),
-            },
-          ]}
-        />
-        {[
-          ["BoardIntro", "留言板介绍"],
-          ["LinksIntro", "友链页介绍"],
-        ].map(([k, name]) => (
-          <div key={k}>
-            <Typography.Text strong>{name}</Typography.Text>
-            <TextArea
-              maxLength={500}
-              rows={3}
-              value={data[k]}
-              onChange={change(k)}
-              placeholder={name}
-            />
-          </div>
-        ))}
+    <Card className="settings-card">
+      <div className="settings-scroll">
+        <div className="stack settings">
+          <DataTable
+            width={515}
+            rows={[
+              [
+                "Replies",
+                "允许访客回复",
+                "适用于文章和留言板。关闭后保留历史回复，博主仍可在后台回复。",
+              ],
+              [
+                "Review",
+                "文章评论审核",
+                "开启后，访客评论及回复需审核通过才公开。",
+              ],
+              [
+                "Board",
+                "启用留言板",
+                "关闭后隐藏菜单和页面，已保存的留言仍可管理。",
+              ],
+              ["BoardReview", "留言板审核", "关闭后，新留言及回复直接公开。"],
+              ["Links", "启用友情链接", "关闭后隐藏友链菜单和页面。"],
+            ].map(([ID, name, hint]) => ({ ID, name, hint }))}
+            columns={[
+              { title: "设置项", dataIndex: "name", width: 145 },
+              { title: "说明", dataIndex: "hint" },
+              {
+                title: "启用",
+                key: "switch",
+                width: 82,
+                render: (_, item) => (
+                  <Switch
+                    aria-label={item.name}
+                    checked={data[item.ID]}
+                    onChange={change(item.ID)}
+                  />
+                ),
+              },
+            ]}
+          />
+          {[
+            ["BoardIntro", "留言板介绍"],
+            ["LinksIntro", "友链页介绍"],
+          ].map(([k, name]) => (
+            <div key={k}>
+              <Typography.Text strong>{name}</Typography.Text>
+              <TextArea
+                maxLength={500}
+                rows={3}
+                value={data[k]}
+                onChange={change(k)}
+                placeholder={name}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex settings-actions">
         <Button
           size="large"
           theme="solid"
