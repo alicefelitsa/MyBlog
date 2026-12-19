@@ -300,6 +300,8 @@ const { chromium } = require("playwright-core"),
     await checkTabScroll(1320, 650);
     await click("备份与恢复");
     assert.equal(await p.locator(".settings-actions").count(), 0);
+    await checkButton("一键备份");
+    await checkButton("一键恢复");
     const backupDownload = p.waitForEvent("download");
     await click("一键备份");
     const backupFile = await backupDownload;
@@ -312,6 +314,8 @@ const { chromium } = require("playwright-core"),
     await checkTabScroll(390, 760);
     await click("备份与恢复");
     await p.getByText("一键恢复", { exact: true }).waitFor();
+    await checkButton("一键备份");
+    await checkButton("一键恢复");
     await checkSettingsSpacing();
     assert.ok(await p.locator(".site-tabs").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await p.setViewportSize({ width: 1320, height: 900 });

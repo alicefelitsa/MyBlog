@@ -1131,7 +1131,7 @@ function BackupPanel({ api }) {
             </Typography.Text>
           </div>
         </div>
-        <Button size="large" icon={<IconDownload />} loading={backingUp} disabled={restoring} onClick={backup}>
+        <Button icon={<IconDownload />} loading={backingUp} disabled={restoring} onClick={backup}>
           {backingUp ? "正在打包…" : "一键备份"}
         </Button>
       </section>
@@ -1145,7 +1145,7 @@ function BackupPanel({ api }) {
           </div>
         </div>
         <input hidden ref={restoreFile} type="file" accept=".zip,application/zip" onChange={restore} />
-        <Button size="large" type="danger" icon={<IconUpload />} disabled={backingUp}
+        <Button type="danger" icon={<IconUpload />} disabled={backingUp}
           loading={restoring} onClick={() => restoreFile.current.click()}>
           {restoring ? "处理中…" : "一键恢复"}
         </Button>
