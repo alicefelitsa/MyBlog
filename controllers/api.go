@@ -152,3 +152,17 @@ func finish(x *gin.Context, db *sql.DB, q string, args ...any) {
 	}
 	x.JSON(200, true)
 }
+
+func (h *Handlers) AddDiscussion(x *gin.Context) {
+	var b models.DiscussionBatch
+	if x.ShouldBindJSON(&b) != nil {
+		reject(x, 400, "导入格式错误")
+		return
+	}
+	err := models.AddDiscussion(h.db, b)
+	if err == models.Invalid {
+		reject(x, 400, "整批未写入，请检查文章是否变更、标签与评论长度及留言板开关")
+		return
+	}
+	respond(x, true, err)
+}

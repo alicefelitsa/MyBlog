@@ -22,6 +22,7 @@ func registerAdmin(admin *gin.RouterGroup, h *controllers.Handlers) {
 	admin.PUT("/posts/publication", h.SetPublication)
 	admin.POST("/posts", h.SavePost)
 	admin.POST("/posts/import", h.ImportPosts)
+	admin.POST("/posts/discussion", h.AddDiscussion)
 	admin.PUT("/posts/:id", h.SavePost)
 	admin.DELETE("/posts/:id", h.DeletePost)
 

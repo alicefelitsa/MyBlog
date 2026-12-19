@@ -178,6 +178,11 @@ const { chromium } = require("playwright-core"),
       name: "sample.md", mimeType:"text/markdown", buffer:Buffer.from("# 导入示例\n\n正文\n<!-- next-post -->\n# 第二篇\n\n正文"),
     });
     await p.getByText("待导入 2 篇").waitFor();
+    await p.getByLabel("选择 Markdown 文件").setInputFiles({
+      name:"topics.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify({Board:["讨论话题"]})),
+    });
+    await p.getByText("匹配 0 篇文章，留言板 1 条").waitFor();
+    await p.getByText("确认追加并公开").waitFor();
     await click("取消");
     await checkButton("批量删除");
     const batch = p.getByRole("button", { name: "批量删除", exact: true });
