@@ -46,8 +46,6 @@ func TestBatchDelete(t *testing.T) {
 	_, err = db.Exec(`
 		insert into terms(id,kind,name) values(200,'category','unused'),(201,'category','used');
 		insert into posts(category) values('used');
-		insert into media(url) values('first'),('second');
-		insert into posts(cover) values('second');
 		insert into comments(id,post,parent) values(200,-3,0),(201,-3,200),(202,-3,201),(203,1,0);
 	`)
 	if err != nil {
@@ -60,8 +58,6 @@ func TestBatchDelete(t *testing.T) {
 	}{
 		{"category", []string{"200", "201"}, Used},
 		{"category", []string{"200"}, nil},
-		{"media", []string{"first", "second"}, Used},
-		{"media", []string{"first"}, nil},
 		{"guestbook", []string{"200", "203"}, Invalid},
 		{"guestbook", []string{"200", "201"}, nil},
 	} {

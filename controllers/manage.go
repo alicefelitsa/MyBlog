@@ -2,10 +2,8 @@ package controllers
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"folio/models"
 	"github.com/gin-gonic/gin"
 	"image"
@@ -137,14 +135,13 @@ func (h *Handlers) ChangeTerm(x *gin.Context) {
 }
 
 func (h *Handlers) Image(x *gin.Context) {
-	var data []byte
-	var mime string
-	if e := h.db.QueryRow("select mime,bytes from media where url=?", x.Request.URL.Path).Scan(&mime, &data); e != nil {
+	path, err := models.MediaPath(h.db, x.Request.URL.Path)
+	if err != nil {
 		x.Status(404)
 		return
 	}
 	x.Header("Cache-Control", "public, max-age=86400, immutable")
-	x.Data(200, mime, data)
+	x.File(path)
 }
 
 func (h *Handlers) Media(x *gin.Context) {
@@ -167,7 +164,7 @@ func (h *Handlers) Media(x *gin.Context) {
 }
 
 func (h *Handlers) DeleteMedia(x *gin.Context) {
-	respond(x, true, models.RemoveMedia(h.db, "/api/images/"+x.Param("hash")))
+	respond(x, true, models.BatchDelete(h.db, "media", []string{"/api/images/" + x.Param("hash")}))
 }
 
 func (h *Handlers) UploadMedia(x *gin.Context) {
@@ -189,7 +186,7 @@ func (h *Handlers) UploadMedia(x *gin.Context) {
 		reject(x, 413, "图片不能超过 8 MB")
 		return
 	}
-	info, kind, e := image.DecodeConfig(bytes.NewReader(b))
+	info, _, e := image.DecodeConfig(bytes.NewReader(b))
 	if e != nil || info.Width <= 0 || info.Height <= 0 || int64(info.Width)*int64(info.Height) > 20000000 {
 		reject(x, 400, "仅支持 2000 万像素以内的 PNG、JPEG 或 GIF")
 		return
@@ -198,7 +195,6 @@ func (h *Handlers) UploadMedia(x *gin.Context) {
 		reject(x, 400, "图片无法解码")
 		return
 	}
-	src := fmt.Sprintf("/api/images/%x", sha256.Sum256(b))
-	_, e = h.db.Exec("insert or ignore into media values(?,?,?)", src, "image/"+kind, b)
+	src, e := models.SaveMedia(h.db, b)
 	respond(x, src, e)
 }

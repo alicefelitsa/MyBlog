@@ -44,6 +44,11 @@ func TestBrowser(t *testing.T) {
 	if os.Getenv("BLOG_BROWSER_TEST") != "1" {
 		t.Skip("set BLOG_BROWSER_TEST=1 to run with Chrome")
 	}
+	root, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
 	db, e := models.Open(":memory:")
 	if e != nil {
 		t.Fatal(e)
@@ -55,6 +60,7 @@ func TestBrowser(t *testing.T) {
 	server := httptest.NewServer(r)
 	defer server.Close()
 	cmd := exec.Command("node", "web/manage-test.cjs")
+	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "BLOG_URL="+server.URL, "BLOG_PASS="+pass)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

@@ -151,29 +151,6 @@ func SaveSite(db *sql.DB, data map[string]string) error {
 	}
 	return tx.Commit()
 }
-func RemoveMedia(db *sql.DB, url string) error {
-	tx, e := db.Begin()
-	if e != nil {
-		return e
-	}
-	defer tx.Rollback()
-	if e = removeMedia(tx, url); e != nil {
-		return e
-	}
-	return tx.Commit()
-}
-func removeMedia(tx *sql.Tx, url string) error {
-	var e error
-	var used bool
-	if e = tx.QueryRow("select exists(select 1 from posts where cover=? or instr(body,?)>0) or exists(select 1 from settings where json_extract(data,'$.avatar')=?)", url, url, url).Scan(&used); e != nil {
-		return e
-	}
-	if used {
-		return Used
-	}
-	return deleteRow(tx, "delete from media where url=?", url)
-}
-
 func deleteRow(tx *sql.Tx, query string, key any) error {
 	res, err := tx.Exec(query, key)
 	if err != nil {
@@ -190,18 +167,15 @@ func BatchDelete(db *sql.DB, list string, ids []string) error {
 	if len(ids) == 0 || len(ids) > 100 {
 		return Invalid
 	}
+	if list == "media" {
+		return deleteMedia(db, ids)
+	}
 	tx, err := db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	for _, key := range ids {
-		if list == "media" {
-			if err := removeMedia(tx, key); err != nil {
-				return err
-			}
-			continue
-		}
 		id, err := strconv.Atoi(key)
 		if err != nil || id <= 0 {
 			return Invalid

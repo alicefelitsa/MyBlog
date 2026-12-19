@@ -26,28 +26,36 @@ func Open(path string) (*sql.DB, error) {
 		return nil, e
 	}
 	db.SetMaxOpenConns(1)
+	if e = initialize(db); e != nil {
+		db.Close()
+		return nil, e
+	}
+	return db, nil
+}
+
+func initialize(db *sql.DB) error {
 	tx, e := db.Begin()
 	if e != nil {
-		return nil, e
+		return e
 	}
 	defer tx.Rollback()
 	var version int
 	if e = tx.QueryRow("pragma user_version").Scan(&version); e != nil {
-		return nil, e
+		return e
 	}
 	if version == 0 {
 		_, e = tx.Exec("create table posts(id integer primary key autoincrement,title text,category text,cover text,body text,date text,published boolean); pragma user_version=1")
 		if e != nil {
-			return nil, e
+			return e
 		}
 		var seed []Post
 		b, _ := files.ReadFile("seed.json")
 		if e = json.Unmarshal(b, &seed); e != nil {
-			return nil, e
+			return e
 		}
 		for _, p := range seed {
 			if _, e = tx.Exec(Insert, p.Title, p.Category, p.Cover, p.Body, p.Date, true); e != nil {
-				return nil, e
+				return e
 			}
 		}
 	}
@@ -60,20 +68,25 @@ func Open(path string) (*sql.DB, error) {
  create table media(url text primary key,mime text,bytes blob);
  pragma user_version=2;`)
 		if e != nil {
-			return nil, e
+			return e
 		}
 	}
 	if version < 3 {
 		if _, e = tx.Exec(communitySchema); e != nil {
-			return nil, e
+			return e
 		}
 	}
 	if version < 4 {
 		if _, e = tx.Exec(socialSchema); e != nil {
-			return nil, e
+			return e
 		}
 	}
-	return db, tx.Commit()
+	if version < 5 {
+		if e = migrateMedia(tx); e != nil {
+			return e
+		}
+	}
+	return tx.Commit()
 }
 
 const Insert = "insert into posts(title,category,cover,body,date,published) values(?,?,?,?,?,?)"
