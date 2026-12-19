@@ -165,7 +165,7 @@ export function Moderation({ api, board, posts }) {
     }
   }
   const [items, S] = useState([]),
-    [filter, F] = useListFilter(listKey, "status", board ? "all" : "pending"),
+    [filter, F] = useListFilter(listKey, "status", "all"),
     [query, Q] = useListFilter(listKey, "search", "");
   async function load() {
     const data = await api("admin/comments");
@@ -346,10 +346,10 @@ export function Moderation({ api, board, posts }) {
                 <Button onClick={() => change(c, "rejected")}>拒绝</Button>
               )}
               {c.Status !== "pending" && (
-                <Button onClick={() => change(c, "pending")}>撤回重审</Button>
+                <Button title="撤回重审" onClick={() => change(c, "pending")}>撤回</Button>
               )}
             </>
-          )),
+          ), { wrap: false }),
         ]}
       />
       {replyTo && (

@@ -147,13 +147,13 @@ export function DataTable({
   );
 }
 
-export function actions(width, render) {
+export function actions(width, render, { wrap = true } = {}) {
   return {
     title: "操作",
     key: "actions",
     width,
     render: (_, row) => (
-      <Space wrap spacing={8}>
+      <Space wrap={wrap} spacing={8}>
         {render(row)}
       </Space>
     ),

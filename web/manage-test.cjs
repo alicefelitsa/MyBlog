@@ -669,7 +669,17 @@ const { chromium } = require("playwright-core"),
       );
       await tool(theme);
     }
+    const commentStatus = p.locator(".semi-select:not(.table-pages *)").last();
+    await commentStatus.getByText("全部 · 1", { exact: true }).waitFor();
     await click("通过");
+    await p.locator("tbody").getByText("已通过", { exact: true }).waitFor();
+    const moderationActions = p.locator("tbody tr[data-row-key] td:last-child button");
+    assert.deepEqual(await moderationActions.allTextContents(), ["回复", "拒绝", "撤回"]);
+    assert.equal(await moderationActions.evaluateAll(buttons =>
+      new Set(buttons.map(button => button.getBoundingClientRect().top)).size
+    ), 1);
+    await commentStatus.click();
+    await p.getByText("待审核 · 0", { exact: true }).click();
     await p.locator("tbody tr[data-row-key]").waitFor({ state: "hidden" });
     await p.goto(postURL);
     await p.locator(".reply").waitFor();
