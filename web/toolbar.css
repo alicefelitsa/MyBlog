@@ -1,0 +1,120 @@
+header.flex {
+  background: var(--semi-color-bg-1);
+  border-bottom: 1px solid var(--semi-color-border);
+  padding: 16px 12px;
+  flex-wrap: nowrap;
+}
+.crumbs {
+  flex: 1;
+  min-width: 0;
+}
+.crumbs .semi-breadcrumb-item,
+.crumbs .semi-breadcrumb-item-wrap {
+  margin-inline: 0;
+}
+.crumbs .semi-breadcrumb-separator {
+  margin-inline: 8px;
+}
+.crumbs .semi-button {
+  padding-inline: 0;
+}
+.post-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 32px);
+  margin-right: auto;
+  color: var(--semi-color-text-1);
+  white-space: nowrap;
+}
+header.flex:has(.post-summary) .crumbs {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+.post-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.post-summary .semi-tag {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1140px) {
+  header.flex:has(.post-summary) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .post-summary {
+    order: 1;
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+  .post-summary > span {
+    gap: 4px;
+  }
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tools .account {
+  padding-inline: 6px;
+}
+.username {
+  margin: 0 8px;
+  max-width: 105px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact .toggle-menu svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 960px) {
+  .username,
+  .blog-link .semi-button-content > span:not(.semi-icon),
+  .home-label {
+    display: none;
+  }
+  .tools {
+    gap: 2px;
+  }
+}
+@media (max-width: 760px) {
+  header.flex {
+    --tool-gap: clamp(0px, 10vw - 34px, 6px);
+    column-gap: var(--tool-gap);
+    padding-block: 10px;
+  }
+  header.flex .tools {
+    gap: var(--tool-gap);
+  }
+  header.flex .semi-button {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .crumbs .semi-button-content-right {
+    display: none;
+  }
+  .crumbs .semi-breadcrumb-separator {
+    margin-inline: 0 10px;
+  }
+  .tools .account {
+    margin-left: 6px;
+  }
+  .tools .account .semi-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .account .semi-icon {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .tools .blog-link {
+    display: none;
+  }
+}

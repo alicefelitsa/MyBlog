@@ -1,0 +1,1163 @@
+import { DataTable, actions, useListFilter } from "./DataTable.jsx";
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Layout,
+  Nav,
+  Space,
+  DatePicker,
+  Upload,
+  Typography,
+  Button,
+  Input,
+  InputNumber,
+  TextArea,
+  Switch,
+  Toast,
+  Modal,
+  SideSheet,
+  ImagePreview,
+  Pagination,
+  Select,
+  Card,
+  Checkbox,
+  Tag,
+} from "@douyinfe/semi-ui";
+import {
+  IconArticle,
+  IconFolder,
+  IconGridStroked,
+  IconImage,
+  IconEyeOpened,
+  IconCopy,
+  IconSetting,
+  IconUser,
+  IconLock,
+  IconArrowLeft,
+  IconArrowRight,
+  IconPlus,
+} from "@douyinfe/semi-icons";
+import "@douyinfe/semi-ui/dist/css/semi.min.css";
+import "./admin.css";
+import loginCat from "./login-cat.svg";
+import { md } from "./markdown.js";
+import Toolbar from "./Toolbar.jsx";
+import { Dashboard, Moderation } from "./Community.jsx";
+import { Friends, SocialSettings } from "./Social.jsx";
+import {
+  IconMenu,
+  IconSidebar,
+  IconLink,
+  IconEdit,
+  IconUserSetting,
+  IconCommentStroked,
+  IconBarChartVStroked,
+} from "@douyinfe/semi-icons";
+const MarkdownEditor = React.lazy(() => import("./MarkdownEditor.jsx"));
+const pages = [
+  "文章管理",
+  "分类管理",
+  "标签管理",
+  "图片库",
+  "个人资料",
+  "站点设置",
+  "访问统计",
+  "评论管理",
+  "留言管理",
+  "友情链接",
+  "互动设置",
+];
+const icons = [
+  IconArticle,
+  IconFolder,
+  IconGridStroked,
+  IconImage,
+  IconUser,
+  IconSetting,
+  IconBarChartVStroked,
+  IconCommentStroked,
+  IconEdit,
+  IconLink,
+  IconUserSetting,
+];
+const routes = [
+  "posts",
+  "categories",
+  "tags",
+  "media",
+  "profile",
+  "site",
+  "stats",
+  "comments",
+  "guestbook",
+  "links",
+  "social",
+];
+const currentPage = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
+const covers = ["mountain", "code", "flower"];
+const options = (names) => names.map((value) => ({ value, label: value }));
+function PublicationActions({ rows, api, reload, clear }) {
+  function action(published) {
+    const ids = rows.filter(row => row.Published !== published).map(row => row.ID);
+    const label = published ? "发布" : "转为草稿";
+    function confirm() {
+      Modal.confirm({
+        title: published ? `确认发布 ${ids.length} 篇文章？` : `确认将 ${ids.length} 篇文章转为草稿？`,
+        content: published ? "发布后访客即可阅读这些文章。" : "转为草稿后，访客将无法查看这些文章。",
+        okText: "确认" + label,
+        onOk: async () => {
+          if (await api("admin/posts/publication", "PUT", { IDs: ids, Published: published })) {
+            clear();
+            await reload();
+            Toast.success(`${ids.length} 篇文章已${label}`);
+          }
+        },
+      });
+    }
+    return (
+      <Button size="default" disabled={!ids.length} onClick={confirm}>
+        批量{label}
+      </Button>
+    );
+  }
+  return <>{action(true)}{action(false)}</>;
+}
+
+function Admin() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobile, setMobile] = useState(
+    () => matchMedia("(max-width:760px)").matches,
+  );
+  useEffect(() => {
+    const media = matchMedia("(max-width:760px)");
+    const change = () => {
+      setMenuOpen(false);
+      setMobile(media.matches);
+    };
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("admin.theme") === "dark",
+  );
+  useEffect(() => {
+    if (dark) document.body.setAttribute("theme-mode", "dark");
+    else document.body.removeAttribute("theme-mode");
+    localStorage.setItem("admin.theme", dark ? "dark" : "light");
+  }, [dark]);
+  const [token, set] = useState(sessionStorage.jwt),
+    [user, U] = useState("admin"),
+    [password, P] = useState(""),
+    [posts, L] = useState([]),
+    [p, E] = useState(null);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem("admin.menu") === "compact",
+  );
+  function toggleMenu() {
+    localStorage.setItem("admin.menu", collapsed ? "full" : "compact");
+    setCollapsed(!collapsed);
+  }
+  const [page, setPage] = useState(currentPage),
+    [preview, showPreview] = useState(null),
+    [articlePreview, previewArticle] = useState(null),
+    [terms, T] = useState([]),
+    [images, I] = useState([]),
+    [site, S] = useState(null),
+    [q, Q] = useListFilter("posts", "search", ""),
+    [busy, B] = useState(false);
+  function go(index) {
+    setMenuOpen(false);
+    location.hash = routes[index];
+  }
+  useEffect(() => {
+    function sync() {
+      setMenuOpen(false);
+      setPage(currentPage());
+      previewArticle(null);
+      showPreview(null);
+      E(null);
+    }
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function logout() {
+    setMenuOpen(false);
+    previewArticle(null);
+    sessionStorage.removeItem("jwt");
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("admin.list.")) sessionStorage.removeItem(key);
+    }
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    set("");
+    L([]);
+    E(null);
+    S(null);
+    I([]);
+    T([]);
+    P("");
+    showPreview(null);
+    Q("");
+  }
+  async function api(url, method = "GET", data) {
+    try {
+      const upload = data instanceof FormData;
+      const res = await fetch("/api/" + url, {
+        method,
+        headers: {
+          Authorization: "Bearer " + token,
+          ...(upload ? {} : { "Content-Type": "application/json" }),
+        },
+        body: upload ? data : JSON.stringify(data),
+      });
+      if (res.status === 401) {
+        logout();
+        throw Error(url === "login" ? "用户名或密码错误" : "请重新登录");
+      }
+      const result = await res.json().catch(() => null);
+      if (!res.ok)
+        throw Error(
+          result?.message ||
+            (res.status === 400
+              ? "请填写标题、分类、日期和正文"
+              : "操作失败，请稍后重试"),
+        );
+      return result;
+    } catch (e) {
+      Toast.error(e.message);
+    }
+  }
+  async function load() {
+    const [a, b] = await Promise.all([api("admin/posts"), api("admin/terms")]);
+    if (a && b) {
+      L(a);
+      T(b);
+    }
+  }
+  useEffect(() => {
+    document.title = "博客管理";
+    if (token) {
+      load();
+      api("site").then((v) => v && S(v));
+      api("admin/media").then((v) => v && I(v));
+    }
+  }, [token]);
+  async function login(e) {
+    e.preventDefault();
+    const t = await api("login", "POST", { user, password });
+    if (t) {
+      sessionStorage.jwt = t.token;
+      set(t.token);
+      P("");
+    }
+  }
+  async function save() {
+    if (busy) return;
+    B(true);
+    if (
+      await api(
+        "admin/posts" + (p.ID ? "/" + p.ID : ""),
+        p.ID ? "PUT" : "POST",
+        p,
+      )
+    ) {
+      Toast.success("已保存");
+      E(null);
+      await load();
+    }
+    B(false);
+  }
+  const field = (k) => ({
+    value: p[k],
+    onChange: (v) => E((prev) => prev && { ...prev, [k]: v }),
+  });
+  const cats = terms.filter((t) => t.Kind === "category").map((t) => t.Name);
+  const tags = terms.filter((t) => t.Kind === "tag").map((t) => t.Name);
+  const library = {
+    showPreview,
+    images,
+    async upload(file) {
+      if (!file) return;
+      if (file.size > 8 * 1024 * 1024) {
+        Toast.error("图片不能超过 8 MB");
+        return;
+      }
+      const form = new FormData();
+      form.append("file", file);
+      const src = await api("admin/media", "POST", form);
+      if (src) {
+        I((list) => [src, ...list.filter((s) => s !== src)]);
+      }
+      return src;
+    },
+  };
+  const shown = posts.filter((a) =>
+    [a.Title, a.Category, ...a.Tags]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
+  );
+  if (!token)
+    return (
+      <main className="login">
+        <section className="login-panel">
+          <div className="login-art" aria-hidden="true">
+            <img src={loginCat} alt="" />
+          </div>
+          <form onSubmit={login}>
+            <h1>管理员登录</h1>
+            <label htmlFor="login-user">账号</label>
+            <Input id="login-user" size="large" prefix={<IconUser />} autoComplete="username"
+              placeholder="请输入账号" value={user} onChange={U} />
+            <label htmlFor="login-password">密码</label>
+            <Input
+              id="login-password"
+              size="large"
+              prefix={<IconLock />}
+              autoComplete="current-password"
+              placeholder="请输入密码"
+              mode="password"
+              value={password}
+              onChange={P}
+            />
+            <button className="login-submit" type="submit">登录 <IconArrowRight /></button>
+            <a href="/"><IconArrowLeft /> 返回博客</a>
+          </form>
+        </section>
+      </main>
+    );
+  const menuLabel = mobile ? "打开菜单" : collapsed ? "展开菜单" : "折叠菜单";
+  const navigation = (
+    <Nav
+      id="admin-menu"
+      mode="vertical"
+      isCollapsed={!mobile && collapsed}
+      selectedKeys={[routes[page]]}
+      onSelect={({ itemKey }) => go(routes.indexOf(itemKey))}
+      header={
+        mobile
+          ? null
+          : {
+              logo: (
+                <IconArticle
+                  size="extra-large"
+                  style={{ color: "var(--semi-color-primary)" }}
+                />
+              ),
+              text: "博客管理",
+            }
+      }
+      items={[6, 0, 7, 8, 9, 1, 2, 3, 4, 5, 10].map((index) => {
+        const Icon = icons[index];
+        return {
+          itemKey: routes[index],
+          text: pages[index],
+          icon: <Icon size="large" />,
+          className: "route-" + routes[index],
+        };
+      })}
+    />
+  );
+  return (
+    <Layout className={!mobile && collapsed ? "dashboard compact" : "dashboard"}>
+      {mobile ? (
+        <SideSheet
+          className="mobile-menu"
+          closeOnEsc
+          title="博客管理"
+          placement="left"
+          width="min(82vw, 290px)"
+          visible={menuOpen}
+          bodyStyle={{ padding: "0 8px 12px", overflowY: "auto" }}
+          onCancel={() => setMenuOpen(false)}
+        >
+          {navigation}
+        </SideSheet>
+      ) : (
+        <Layout.Sider className="admin-sider">{navigation}</Layout.Sider>
+      )}
+      <Layout className="admin-right">
+        <Layout.Header className="flex">
+          <Button
+            className="toggle-menu"
+            icon={mobile ? <IconMenu size="large" /> : <IconSidebar size="large" />}
+            theme="borderless"
+            type="tertiary"
+            aria-controls="admin-menu"
+            aria-expanded={mobile ? menuOpen : !collapsed}
+            aria-label={menuLabel}
+            title={menuLabel}
+            onClick={mobile ? () => setMenuOpen(true) : toggleMenu}
+          />
+          <Toolbar
+            {...{ api, site, logout, go, dark, setDark }}
+            posts={page === 0 ? posts : null}
+            title={pages[page]}
+          />
+        </Layout.Header>
+        <Layout.Content className="workspace" key={page}>
+          {page === 0 && (
+              <Card>
+                <DataTable
+                  toolbar={(batchActions) => (
+                    <div className="flex">
+                      <Button
+                        size="default"
+                        theme="solid"
+                        icon={<IconPlus />}
+                        onClick={() =>
+                          cats.length
+                            ? E({
+                                Title: "",
+                                Category: cats[0],
+                                Tags: [],
+                                Date: new Date().toLocaleDateString("sv-SE"),
+                                Body: "",
+                                Cover: "mountain",
+                                Published: false,
+                              })
+                            : Toast.info("请先在分类管理中添加分类")
+                        }
+                      >
+                        新建文章
+                      </Button>
+                      {batchActions}
+                      <Input
+                        size="default"
+                        style={{ flex: "0 1 320px", minWidth: 0 }}
+                        showClear
+                        placeholder="搜索文章、分类或标签"
+                        value={q}
+                        onChange={Q}
+                      />
+                    </div>
+                  )}
+                  list="posts"
+                  extraActions={(rows, clear) => (
+                    <PublicationActions rows={rows} api={api} reload={load} clear={clear} />
+                  )}
+                  api={api}
+                  afterDelete={load}
+                  rows={shown}
+                  query={q}
+                  width={980}
+                  empty="暂无符合条件的文章"
+                  columns={[
+                    {
+                      title: "文章标题",
+                      dataIndex: "Title",
+                      render: (v) => (
+                        <Typography.Text strong>{v}</Typography.Text>
+                      ),
+                    },
+                    { title: "分类", dataIndex: "Category", width: 80 },
+                    {
+                      title: "标签",
+                      dataIndex: "Tags",
+                      width: 112,
+                      render: (tags) =>
+                        tags.length ? (
+                          <Space wrap spacing={4}>
+                            {tags.map((tag) => (
+                              <Tag key={tag}>{tag}</Tag>
+                            ))}
+                          </Space>
+                        ) : (
+                          "—"
+                        ),
+                    },
+                    { title: "文章日期", dataIndex: "Date", width: 122 },
+                    { title: "浏览量", dataIndex: "Views", width: 80 },
+                    { title: "点赞数", dataIndex: "Likes", width: 80 },
+                    { title: "评论数", dataIndex: "Comments", width: 80 },
+                    {
+                      title: "状态",
+                      dataIndex: "Published",
+                      width: 96,
+                      render: (v) => (
+                        <Tag color={v ? "green" : "grey"}>
+                          {v ? "已发布" : "草稿"}
+                        </Tag>
+                      ),
+                    },
+                    actions(164, (a) => (
+                      <>
+                        <Button onClick={() => E(a)}>编辑</Button>
+                        <Button onClick={() => previewArticle(a)}>预览</Button>
+                      </>
+                    )),
+                  ]}
+                />
+              </Card>
+          )}
+          {(page === 1 || page === 2) && (
+            <Terms
+              key={page}
+              {...{ terms, posts, api, load }}
+              kind={page === 1 ? "category" : "tag"}
+            />
+          )}
+          {page === 3 && (
+            <Card>
+              <DataTable
+                toolbar={(batchActions) => (
+                  <>
+                    <div className="flex">
+                      <Uploader {...library} size="default" />
+                      {batchActions}
+                    </div>
+                    <p>上传的图片可通过链接公开访问，请勿上传私人文件。</p>
+                  </>
+                )}
+                list="media"
+                api={api}
+                afterDelete={(ids) => I(items => items.filter(src => !ids.includes(src)))}
+                rows={images.map((src, index) => ({ ID: src, src, index }))}
+                empty="还没有图片，上传后可用作封面、头像和正文配图。"
+                renderCard={({ src, index }, checked, onCheck) => (
+                  <MediaCard
+                    key={src}
+                    {...{ src, index, checked, onCheck }}
+                    onPreview={() => showPreview({ src: images, index })}
+                  />
+                )}
+              />
+            </Card>
+          )}
+          {page === 6 && <Dashboard api={api} moderate={() => go(7)} />}
+          {(page === 7 || page === 8) && (
+            <Moderation posts={posts} key={page} api={api} board={page === 8} />
+          )}
+          {page === 9 && <Friends api={api} />}
+          {page === 10 && <SocialSettings api={api} />}
+          {(page === 4 || page === 5) && site && (
+            <Settings
+              key={page}
+              {...{ site, api, S, library }}
+              profile={page === 4}
+            />
+          )}
+        </Layout.Content>
+      </Layout>
+      {preview && (
+        <ImagePreview
+          visible
+          src={preview.src}
+          defaultCurrentIndex={preview.index ?? 0}
+          zIndex={2000}
+          closeOnEsc
+          onClose={() => showPreview(null)}
+        />
+      )}
+      {p && (
+        <ArticlePanel
+          editing={!!p.ID}
+          preview={() => previewArticle(p)}
+          busy={busy}
+          save={save}
+          close={() => !busy && E(null)}
+        >
+          <div className="stack article-form">
+            <Input size="large" prefix="标题" {...field("Title")} />
+            <div className="flex">
+              <Select
+                size="large"
+                prefix="分类"
+                style={{ flex: 1, minWidth: 150 }}
+                {...field("Category")}
+                optionList={options(cats)}
+              />
+              <DatePicker
+                size="large"
+                style={{ flex: 1, minWidth: 185 }}
+                prefix="日期"
+                format="yyyy-MM-dd"
+                onChangeWithDateFirst
+                value={p.Date}
+                onChange={(date) =>
+                  field("Date").onChange(
+                    date instanceof Date
+                      ? date.toLocaleDateString("sv-SE")
+                      : "",
+                  )
+                }
+              />
+            </div>
+            <Select
+              size="large"
+              multiple
+              prefix="标签"
+              placeholder={
+                tags.length ? "选择一个或多个标签" : "可在标签管理中创建标签"
+              }
+              {...field("Tags")}
+              optionList={options(tags)}
+            />
+            <div className="flex">
+              <Select
+                size="large"
+                prefix="封面"
+                style={{ flex: "0 0 min(160px, 48%)", minWidth: 0 }}
+                {...field("Cover")}
+                optionList={[
+                  ...covers.map((value, i) => ({
+                    value,
+                    label: ["远山", "电脑", "花朵"][i],
+                  })),
+                  ...(p.Cover.startsWith("/")
+                    ? [{ value: p.Cover, label: "自定义图片" }]
+                    : []),
+                ]}
+              />
+              <Picker
+                {...library}
+                current={p.Cover}
+                pick={field("Cover").onChange}
+                label="文章封面"
+              />
+              {p.Cover.startsWith("/") && (
+                <Button
+                  theme="borderless"
+                  className="zoom-photo"
+                  aria-label="预览封面"
+                  onClick={() => showPreview({ src: p.Cover })}
+                >
+                  <img src={p.Cover} className="preview" alt="" />
+                </Button>
+              )}
+            </div>
+            <React.Suspense fallback={<Typography.Text>正在加载编辑器…</Typography.Text>}>
+              <MarkdownEditor {...field("Body")}>
+                {insert => <Picker {...library} size="small" multiple pick={insert} label="正文配图" />}
+              </MarkdownEditor>
+            </React.Suspense>
+            <div className="flex">
+              <Switch
+                checked={p.Published}
+                onChange={field("Published").onChange}
+              />
+              公开发布
+            </div>
+          </div>
+        </ArticlePanel>
+      )}
+      {articlePreview && (
+        <SideSheet
+          visible
+          title="文章预览"
+          placement="right"
+          width="min(800px,100vw)"
+          zIndex={1100}
+          onCancel={() => previewArticle(null)}
+          footer={<Button onClick={() => previewArticle(null)}>{p ? "返回编辑" : "关闭预览"}</Button>}
+        >
+          <article className="article-preview">
+            <h1>{articlePreview.Title || "未命名文章"}</h1>
+            <Space wrap spacing={8}>
+              <Typography.Text type="secondary">{articlePreview.Date}</Typography.Text>
+              {articlePreview.Category && <Tag color="blue">{articlePreview.Category}</Tag>}
+              {articlePreview.Tags?.map(tag => <Tag key={tag}>{tag}</Tag>)}
+            </Space>
+            {articlePreview.Cover?.startsWith("/api/images/") && (
+              <img className="article-preview-cover" src={articlePreview.Cover} alt="文章封面" />
+            )}
+            <div className="md-content" dangerouslySetInnerHTML={{ __html: md.render(articlePreview.Body || "暂无正文") }} />
+          </article>
+        </SideSheet>
+      )}
+    </Layout>
+  );
+}
+function ArticlePanel({ editing, busy, save, close, preview, children }) {
+  return (
+    <SideSheet
+      visible
+      placement="right"
+      closeOnEsc={false}
+      title={editing ? "编辑文章" : "新建文章"}
+      width="var(--article-panel-width, min(720px,100vw))"
+      maskClosable={false}
+      onCancel={close}
+      footer={
+        <div className="flex">
+          <Button size="large" disabled={busy} onClick={close}>
+            取消
+          </Button>
+          <Button size="large" onClick={preview}>预览</Button>
+          <Button size="large" theme="solid" loading={busy} onClick={save}>
+            保存
+          </Button>
+        </div>
+      }
+    >
+      {children}
+    </SideSheet>
+  );
+}
+function Terms({ terms, posts, api, load, kind }) {
+  const [term, setTerm] = useState(null),
+    [name, setName] = useState(""),
+    [saving, setSaving] = useState(false),
+    label = kind === "category" ? "分类" : "标签";
+  const list = terms.filter((t) => t.Kind === kind);
+  const disabled = saving || !name.trim() || name.trim() === term?.Name;
+  function openEditor(item = { ID: 0, Name: "" }) {
+    setTerm(item);
+    setName(item.Name);
+  }
+  async function save() {
+    if (!term || disabled) return;
+    setSaving(true);
+    try {
+      const id = term.ID;
+      if (await api("admin/terms" + (id ? "/" + id : ""), id ? "PUT" : "POST", {
+        Kind: kind, Name: name.trim(),
+      })) {
+        await load();
+        setTerm(null);
+        Toast.success("已保存");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Card>
+      <DataTable
+        toolbar={(batchActions) => (
+          <>
+            <div className="flex">
+              <Button theme="solid" icon={<IconPlus />} onClick={() => openEditor()}>
+                添加{label}
+              </Button>
+              {batchActions}
+            </div>
+            <p>重命名会同步更新所有文章。删除前请先解除文章关联。</p>
+          </>
+        )}
+        list={kind}
+        api={api}
+        afterDelete={load}
+        width={470}
+        rows={list}
+        empty={"暂无" + label}
+        columns={[
+          { title: label + "名称", dataIndex: "Name" },
+          {
+            title: "文章数量",
+            key: "total",
+            width: 120,
+            render: (_, t) =>
+              posts.filter((a) =>
+                kind === "category"
+                  ? a.Category === t.Name
+                  : a.Tags.includes(t.Name),
+              ).length,
+          },
+          actions(108, (t) => (
+            <Button onClick={() => openEditor(t)}>重命名</Button>
+          )),
+        ]}
+      />
+      {term && (
+        <Modal
+          visible
+          title={(term.ID ? "重命名" : "添加") + label}
+          className="term-modal"
+          width="min(440px, 92vw)"
+          maskClosable={false}
+          onCancel={() => !saving && setTerm(null)}
+          onOk={save}
+          okText={term.ID ? "保存" : "确认添加"}
+          okButtonProps={{ disabled, loading: saving }}
+          cancelButtonProps={{ disabled: saving }}
+        >
+          <Input
+            autoFocus
+            size="large"
+            aria-label={label + "名称"}
+            placeholder={label + "名称"}
+            maxLength={32}
+            value={name}
+            disabled={saving}
+            onChange={setName}
+            onEnterPress={e => !e.nativeEvent.isComposing && save()}
+          />
+        </Modal>
+      )}
+    </Card>
+  );
+}
+function MediaCard({ src, index, checked, onCheck, onPreview }) {
+  const [dimensions, setDimensions] = useState("");
+  async function copyLink() {
+    const url = location.origin + src;
+    try {
+      await navigator.clipboard.writeText(url);
+      Toast.success("已复制图片链接");
+    } catch {
+      Modal.info({ title: "图片地址", content: url });
+    }
+  }
+  return (
+    <Card className={checked ? "media-card is-selected" : "media-card"} bodyStyle={{padding: 0}}>
+      <Button
+        className="media-photo"
+        theme="borderless"
+        aria-label={`预览图片 ${index + 1}`}
+        onClick={onPreview}
+      >
+        <img
+          alt=""
+          loading="lazy"
+          src={src}
+          onLoad={({currentTarget: image}) => setDimensions(`${image.naturalWidth} × ${image.naturalHeight}`)}
+          onError={() => setDimensions("加载失败")}
+        />
+        <span className="media-zoom"><IconEyeOpened /> 预览</span>
+      </Button>
+      <Checkbox
+        className="media-check"
+        aria-label={`选择图片 ${index + 1}`}
+        checked={checked}
+        onChange={e => onCheck(e.target.checked)}
+      />
+      <div className="media-caption">
+        <Typography.Text size="small" type="tertiary" title={src}>{dimensions}</Typography.Text>
+        <Button theme="borderless" size="small" icon={<IconCopy />} title={src} onClick={copyLink}>
+          复制链接
+        </Button>
+      </div>
+    </Card>
+  );
+}
+function Uploader({ upload, done, size = "large", onBusy }) {
+  const [progress, setProgress] = useState("");
+  const busy = !!progress;
+  const uploading = React.useRef(false);
+  async function uploadBatch(fileList) {
+    if (uploading.current || !fileList.length) return;
+    uploading.current = true;
+    onBusy?.(true);
+    const uploaded = [];
+    const failed = [];
+    try {
+      for (const [index, file] of fileList.entries()) {
+        setProgress(`上传中 ${index + 1}/${fileList.length}`);
+        const src = await upload(file);
+        if (src) uploaded.push(src);
+        else failed.push(file.name);
+      }
+      const success = uploaded.length;
+      if (success) done?.(uploaded);
+      if (failed.length) {
+        Toast.warning(`成功 ${success} 张，失败 ${failed.length} 张：${failed.slice(0, 3).join("、")}${failed.length > 3 ? "等" : ""}`);
+      } else Toast.success(`已上传 ${success} 张图片`);
+    } finally {
+      uploading.current = false;
+      setProgress("");
+      onBusy?.(false);
+    }
+  }
+  return (
+    <Space wrap>
+      <Upload
+        action="/api/admin/media"
+        multiple
+        uploadTrigger="manual"
+        fileList={[]}
+        onFileChange={uploadBatch}
+        onAcceptInvalid={() => Toast.warning("仅支持 PNG、JPG 和 GIF 图片")}
+        showUploadList={false}
+        accept="image/png,image/jpeg,image/gif"
+        disabled={busy}
+      >
+        <Button size={size} loading={busy} icon={<IconImage />}>
+          {progress || "上传图片"}
+        </Button>
+      </Upload>
+      <Typography.Text type="tertiary" size="small">
+        支持多选，PNG / JPG / GIF，每张最大 8 MB
+      </Typography.Text>
+    </Space>
+  );
+}
+function galleryLayout() {
+  const width = Math.min(800, window.innerWidth * 0.94);
+  const height = window.innerHeight;
+  const compact = height <= 480;
+  const maxColumns = Math.max(2, Math.floor((width - 24) / 94));
+  const reserved = (compact ? 188 : 278) + (width < 740 ? 48 : 0) + (width < 500 ? 30 : 0);
+  const rows = Math.max(1, Math.floor((height - reserved) / 70));
+  const capacity = maxColumns * rows;
+  const sizes = [12, 24, 48].filter(size => size <= capacity);
+  if (!sizes.length) sizes.push(capacity);
+  return { sizes, rows, maxColumns, compact };
+}
+
+function Picker({ buttonText = "选择图片", images, pick, upload, label, current, multiple = false, size = "large" }) {
+  const [selected, setSelected] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [preferredSize, setPageSize] = useState(12);
+  const [anchor, setAnchor] = useState(0);
+  const [layout, setLayout] = useState(galleryLayout);
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const resize = () => setLayout(galleryLayout());
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [open]);
+  const [preview, setPreview] = useState(null);
+  const pageSize = Math.min(preferredSize, layout.sizes.at(-1));
+  const page = Math.floor(Math.min(anchor, Math.max(0, images.length - 1)) / pageSize) + 1;
+  const start = (page - 1) * pageSize;
+  const count = Math.min(pageSize, images.length - start);
+  const grid = React.useRef(null);
+  const [columns, setColumns] = useState(4);
+  React.useLayoutEffect(() => {
+    if (!open || !count) return;
+    const el = grid.current;
+    function fit() {
+      // Favor nearly square thumbnails and avoid leaving most of the last row empty.
+      let best = 1, score = Infinity;
+      for (let cols = 1; cols <= Math.min(layout.maxColumns, count); cols++) {
+        const rows = Math.ceil(count / cols);
+        const width = (el.clientWidth - 8 - (cols - 1) * 12) / cols;
+        const height = (el.clientHeight - 8 - (rows - 1) * 12) / rows;
+        if (height <= 0) continue;
+        const cost = Math.abs(Math.log(width / height)) + (rows * cols - count) / count;
+        if (cost < score) {
+          score = cost;
+          best = cols;
+        }
+      }
+      setColumns(best);
+    }
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [open, count, layout.maxColumns]);
+  const order = new Map(selected.map((src, index) => [src, index + 1]));
+  function choose(src) {
+    if (!multiple) return setSelected([src]);
+    setSelected(prev => prev.includes(src) ? prev.filter(item => item !== src) : [...prev, src]);
+  }
+  return (
+    <div>
+      <Button
+        size={size}
+        icon={<IconImage />}
+        title={label}
+        disabled={busy}
+        onClick={() => {
+          const index = images.indexOf(current);
+          setSelected(index >= 0 ? [current] : []);
+          setAnchor(Math.max(0, index));
+          setOpen(true);
+        }}
+      >
+        {buttonText}
+      </Button>
+      {open && (
+        <Modal
+          visible
+          title={"选择图片 · " + label + (multiple ? "（可多选）" : "")}
+          className="picker-modal"
+          width="min(800px, 94vw)"
+          onCancel={() => {
+            if (preview) setPreview(null);
+            else if (!busy) setOpen(false);
+          }}
+          cancelButtonProps={{ disabled: busy }}
+          closable={!busy}
+          onOk={() => {
+            if (!selected.length || busy) return;
+            pick(multiple ? selected : selected[0]);
+            setOpen(false);
+          }}
+          okText={multiple ? `插入图片（${selected.length}）` : "确认选择"}
+          okButtonProps={{ disabled: busy || !selected.length }}
+        >
+          <Uploader upload={upload} onBusy={setBusy} done={uploaded => {
+            setAnchor(0);
+            setSelected(prev => multiple
+              ? [...new Set([...prev, ...uploaded])]
+              : uploaded.slice(-1));
+          }} />
+          {images.length ? (
+            <div className="picker-library">
+              <div className="picker" ref={grid} style={{
+                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+              }}>
+                {images.slice(start, start + pageSize).map((src, index) => (
+                  <div className="picker-item" key={src}>
+                    <Button
+                      className="picker-thumb"
+                      theme="borderless"
+                      aria-label={`图片 ${start + index + 1}`}
+                      aria-pressed={order.has(src)}
+                      onClick={() => choose(src)}
+                    >
+                      <img loading="lazy" src={src} alt="" />
+                      {multiple && order.has(src) && (
+                        <Tag className="picker-order" color="blue" type="solid" shape="circle">
+                          {order.get(src)}
+                        </Tag>
+                      )}
+                    </Button>
+                    <Button
+                      className="picker-preview"
+                      size="small"
+                      icon={<IconEyeOpened />}
+                      aria-label={`预览图片 ${start + index + 1}`}
+                      title="预览图片"
+                      onClick={() => setPreview({ src: images, index: start + index })}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="table-pages">
+                <Typography.Text type="secondary">共 {images.length} 张</Typography.Text>
+                <Pagination
+                  total={images.length}
+                  currentPage={page}
+                  pageSize={pageSize}
+                  pageSizeOpts={layout.sizes}
+                  showSizeChanger={layout.sizes.length > 1}
+                  showQuickJumper={!layout.compact}
+                  onChange={(next, size) => {
+                    setAnchor((next - 1) * size);
+                    setPageSize(size);
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p>图片库暂无图片，请先上传图片。</p>
+          )}
+        </Modal>
+      )}
+      {preview && (
+        <ImagePreview
+          visible
+          src={preview.src}
+          defaultCurrentIndex={preview.index}
+          zIndex={2000}
+          closeOnEsc
+          onClose={() => setPreview(null)}
+        />
+      )}
+    </div>
+  );
+}
+function Settings({ site, S, api, profile, library }) {
+  const [data, D] = useState(site);
+  const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
+  const field = (k, v) => D((prev) => ({ ...prev, [k]: v }));
+  const fields = profile
+    ? [
+        ["昵称", "name", 24],
+        ["首页签名", "bio", 100],
+        ["关于我", "about", 5000],
+        ["公开邮箱", "email", 254],
+        ["GitHub 主页", "github", 500],
+      ]
+    : [
+        ["站点名称", "title", 32],
+        ["站点描述", "description", 200],
+        ["首页每页文章数", "homePageSize", 12],
+        ["全部文章每页文章数", "archivePageSize", 30],
+        ["页脚文字", "footer", 100],
+        ["ICP备案号", "icp", 64],
+      ];
+  async function save() {
+    const result = await api("admin/site", "PUT", data);
+    if (result) {
+      S(result);
+      D(result);
+      Toast.success("已保存，刷新前台即可查看");
+    }
+  }
+  return (
+    <Card>
+      <div className="stack settings">
+        {profile && (
+          <>
+            <div className="flex">
+              <b>头像</b>
+              {data.avatar && (
+                <>
+                  <Button
+                    theme="borderless"
+                    className="zoom-photo"
+                    aria-label="预览头像"
+                    onClick={() => library.showPreview({ src: data.avatar })}
+                  >
+                    <img className="avatar" src={data.avatar} alt="" />
+                  </Button>
+                  <Button size="large" onClick={() => field("avatar", "")}>
+                    移除
+                  </Button>
+                </>
+              )}
+            </div>
+            <Picker
+              {...library}
+              current={data.avatar}
+              pick={(src) => field("avatar", src)}
+              label="头像"
+            />
+          </>
+        )}
+        {fields.map(([label, key, n]) => {
+          if (key === "homePageSize" || key === "archivePageSize") return (
+            <div key={key}>
+              <Typography.Text strong>{label}</Typography.Text>
+              <InputNumber size="large" style={{ width: "100%" }} min={1} max={100}
+                precision={0} aria-label={label} placeholder={`1 至 100 篇，默认 ${n} 篇`}
+                value={data[key] ?? String(n)} onChange={v => field(key, String(v ?? ""))} />
+            </div>
+          );
+          if (key === "about") return (
+            <React.Suspense key={key} fallback={<Typography.Text>正在加载编辑器…</Typography.Text>}>
+              <MarkdownEditor key={revision} label={label} allowExpand={false}
+                value={data.about || ""} onChange={v => field(key, v)}>
+                {insert => <Picker {...library} size="small" multiple pick={insert} label="关于我配图" buttonText="插入图片" />}
+              </MarkdownEditor>
+              <Typography.Text type={Array.from(data.about || "").length > n ? "danger" : "tertiary"} size="small">
+                {Array.from(data.about || "").length} / {n}（含 Markdown 标记）
+              </Typography.Text>
+            </React.Suspense>
+          );
+          const Control = key === "description"
+            ? TextArea
+            : Input;
+          return (
+            <div key={key}>
+              <Typography.Text strong>{label}</Typography.Text>
+              <Control
+                size={Control === Input ? "large" : undefined}
+                rows={Control === TextArea ? 5 : undefined}
+                maxLength={n}
+                value={data[key]}
+                placeholder={label}
+                onChange={(v) => field(key, v)}
+              />
+            </div>
+          );
+        })}
+        <div className="flex">
+          <Button size="large" theme="solid" onClick={save}>
+            保存{profile ? "资料" : "设置"}
+          </Button>
+          <Button size="large" onClick={() => { D(site); resetEditor(); }}>
+            撤销更改
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+createRoot(document.getElementById("app")).render(<Admin />);

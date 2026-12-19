@@ -1,0 +1,20 @@
+# 本地配置、凭据和运行数据
+/config.json
+credentials.json
+.credentials-*.tmp
+.env
+.env.*
+!.env.example
+*.db*
+*.sqlite*
+*.log
+
+# 可重新生成的依赖、构建产物与测试截图
+node_modules/
+/views/dist/
+*.exe
+/momo
+*.zip
+/*.png
+/.idea/
+/.vscode/

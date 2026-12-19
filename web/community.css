@@ -1,0 +1,25 @@
+.read-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.read-count .semi-progress {
+  flex: 1;
+}
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.discussion-link {
+  color: inherit;
+  text-decoration: underline dotted var(--semi-color-text-3);
+  text-underline-offset: 4px;
+}
+.discussion-link:hover, .discussion-link:focus-visible {
+  color: var(--semi-color-link);
+  text-decoration-style: solid;
+}
+.traffic-chart {
+  min-width: 0;
+  margin-top: 12px;
+}

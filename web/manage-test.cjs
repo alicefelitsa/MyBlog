@@ -1,0 +1,932 @@
+const { chromium } = require("playwright-core"),
+  assert = require("node:assert/strict");
+(async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage({
+      viewport: { width: 1320, height: 900 },
+      deviceScaleFactor: 0.75,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => {
+      console.error(e.message);
+      errors.push(e.message);
+    });
+    p.setDefaultTimeout(4000);
+    const url = process.env.BLOG_URL;
+    const click = (s) => p.getByText(s, { exact: true }).last().click();
+    async function checkBorder(selector) {
+      const field = p.locator(selector).first();
+      const color = () =>
+        field.evaluate((el) => getComputedStyle(el).borderTopColor);
+      await p.mouse.move(0, 0);
+      const initial = await color();
+      assert.notEqual(initial, "rgba(0, 0, 0, 0)");
+      await field.hover();
+      const hovered = await color();
+      assert.notEqual(hovered, initial);
+      await field.locator("input,textarea").first().focus();
+      assert.notEqual(await color(), hovered);
+      await p.keyboard.press("Tab");
+      await p.mouse.move(0, 0);
+    }
+    async function checkInputs(scope) {
+      const inputs = p.locator(scope + " .semi-input-wrapper:not(.table-pages *)");
+      await inputs.first().waitFor();
+      assert.ok(
+        await inputs.evaluateAll((nodes) =>
+          nodes.every(
+            (node) =>
+              node.classList.contains("semi-input-wrapper-large") &&
+              getComputedStyle(node).height === "40px" &&
+              getComputedStyle(node.querySelector("input")).fontSize === "16px",
+          ),
+        ),
+      );
+    }
+    await p.goto(url + "/admin");
+    await checkInputs(".login");
+    await p.locator("input").last().fill(process.env.BLOG_PASS);
+    await click("登录");
+    await p.locator("tbody tr[data-row-key]").first().waitFor();
+    assert.equal(await p.locator(".workspace .semi-input-wrapper").first().evaluate(el => el.offsetHeight), 32);
+    await checkBorder(".workspace .semi-input-wrapper");
+    await p.screenshot({ path: "admin.png" });
+    const center = async (selector) => {
+      const box = await p.locator(selector).first().boundingBox();
+      return box.y + box.height / 2;
+    };
+    const home = await p.locator(".home-label").boundingBox();
+    const slash = await p.locator(".crumbs .semi-breadcrumb-separator").first().boundingBox();
+    const current = await p.locator(".crumbs .semi-typography").boundingBox();
+    assert.deepEqual([slash.x-home.x-home.width,current.x-slash.x-slash.width].map(Math.round),[8,8]);
+    const logoY = await center(".semi-navigation-header-logo svg");
+    assert.ok(Math.abs(logoY - await center(".semi-navigation-header-text")) <= 1);
+    assert.ok(Math.abs(logoY - await center("header.flex")) <= 1);
+    const tool = (label) =>
+      p.getByRole("button", { name: label, exact: true }).click();
+    await tool("切换深色模式");
+    await p.reload();
+    await p
+      .locator('body[theme-mode="dark"] tbody tr[data-row-key]')
+      .first()
+      .waitFor();
+    await checkBorder(".workspace .semi-input-wrapper");
+    await p.screenshot({ path: "admin-dark.png" });
+    await tool("切换浅色模式");
+    await tool("进入全屏");
+    await tool("退出全屏");
+    await p.waitForFunction(() => !document.fullscreenElement);
+    await tool("后台首页");
+    await p.locator(".traffic-chart canvas").waitFor();
+    await click("文章管理");
+    await p.locator("tbody tr[data-row-key]").first().waitFor();
+    assert.equal(
+      await p.locator(".crumbs .semi-typography").innerText(),
+      "文章管理",
+    );
+    assert.equal(await p.locator("header .post-summary .semi-tag").count(), 3);
+    assert.equal(await p.locator(".workspace .post-summary").count(), 0);
+    for (const width of [1320, 390]) {
+      await p.setViewportSize({ width, height: 560 });
+      const panel = p.locator(".workspace");
+      const edges = await panel.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return ["Top", "Right", "Bottom", "Left"].map(
+          (side) => style["padding" + side],
+        );
+      });
+      assert.deepEqual(edges, Array(4).fill("12px"));
+      const padding = await p.locator("header").evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.paddingLeft, style.paddingRight];
+      });
+      assert.deepEqual(padding, [edges[3], edges[1]]);
+      const top = await p.locator("header").boundingBox();
+      const position = width > 760 ? await p.locator("aside").boundingBox() : null;
+      const scroll = p.locator(".table-scroll");
+      const head = await scroll.locator("thead").boundingBox();
+      await scroll.hover();
+      await p.mouse.wheel(0, 700);
+      await p.waitForFunction(
+        () => document.querySelector(".table-scroll").scrollTop > 0,
+      );
+      assert.deepEqual(await scroll.locator("thead").boundingBox(), head);
+      assert.equal(await p.evaluate(() => window.scrollY), 0);
+
+      assert.deepEqual(await p.locator("header").boundingBox(), top);
+      if (width <= 760) {
+        assert.equal(await p.locator("aside").isVisible(), false);
+        await p.getByRole("button", { name: "打开菜单" }).click();
+        await p.locator(".route-posts").waitFor();
+        await p.keyboard.press("Escape");
+        await p.locator(".route-posts").waitFor({ state: "hidden" });
+        await panel.evaluate((el) => (el.scrollTop = 0));
+        continue;
+      }
+      assert.deepEqual(await p.locator("aside").boundingBox(), position);
+      await p.getByRole("button", { name: "折叠菜单" }).click();
+      await p
+        .locator("aside")
+        .evaluate((el) =>
+          Promise.all(
+            el
+              .getAnimations({ subtree: true })
+              .map((a) => a.finished.catch(() => {})),
+          ),
+        );
+      if (width > 760) {
+        assert.ok(
+          (await p.locator("aside").boundingBox()).width < position.width,
+        );
+        await p.locator(".route-stats").click();
+        await p.locator(".traffic-chart canvas").waitFor();
+        assert.equal(await panel.evaluate((el) => el.scrollTop), 0);
+        await p.reload();
+        await p.locator(".traffic-chart canvas").waitFor();
+        assert.equal(
+          await p.locator(".crumbs .semi-typography").innerText(),
+          "访问统计",
+        );
+        await p.goBack();
+        await p.locator("tbody tr[data-row-key]").first().waitFor();
+      }
+      await p.getByRole("button", { name: "展开菜单" }).click();
+      await p
+        .locator("aside")
+        .evaluate((el) =>
+          Promise.all(
+            el
+              .getAnimations({ subtree: true })
+              .map((a) => a.finished.catch(() => {})),
+          ),
+        );
+      assert.equal(
+        (await p.locator("aside").boundingBox()).width,
+        position.width,
+      );
+      await panel.evaluate((el) => (el.scrollTop = 0));
+    }
+    await p.setViewportSize({ width: 1320, height: 900 });
+    async function checkButton(name, height = 32) {
+      const button = p.locator("button").filter({ hasText: name }).first();
+      assert.equal(await button.evaluate((el) => el.offsetHeight), height);
+    }
+    await checkButton("新建文章");
+    await checkButton("批量删除");
+    const batch = p.getByRole("button", { name: "批量删除", exact: true });
+    assert.ok(await batch.isDisabled());
+    const layout = await batch.evaluate(el => Array.from(el.parentElement.children, child => {
+      const {x, y, right} = child.getBoundingClientRect();
+      return {x, y, right, text:child.textContent};
+    }));
+    assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量删除", "批量发布", "批量转为草稿", ""]);
+    for (let i = 1; i < layout.length; i++) {
+      assert.equal(layout[i].y, layout[0].y);
+      assert.equal(layout[i].x - layout[i-1].right, 12);
+    }
+    const publish = p.getByRole("button", {name: "批量发布", exact: true});
+    const draft = p.getByRole("button", {name: "批量转为草稿", exact: true});
+    assert.ok(await publish.isDisabled() && await draft.isDisabled());
+    await click("分类管理");
+    await checkButton("添加分类");
+    assert.equal(await p.getByPlaceholder("分类名称").count(), 0);
+    await click("添加分类");
+    const category = p.getByPlaceholder("分类名称");
+    await category.fill("临时分类");
+    await click("确认添加");
+    await p.locator("tr").filter({hasText:"临时分类"}).getByText("重命名").click();
+    assert.equal(await category.inputValue(), "临时分类");
+    await category.fill("新分类");
+    await category.press("Enter");
+    await p.getByText("新分类", { exact: true }).waitFor();
+    await click("标签管理");
+    await click("添加标签");
+    await p.getByPlaceholder("标签名称").fill("测试标签");
+    await click("确认添加");
+    await p.getByText("测试标签", { exact: true }).waitFor();
+    const extraTag = "多选标签自动换行测试示例标签";
+    await click("添加标签");
+    await p.getByPlaceholder("标签名称").fill(extraTag);
+    await click("确认添加");
+    await p.getByText(extraTag, { exact: true }).waitFor();
+    async function checkSelects(count, size = [40, "16px"]) {
+      const sizes = await p
+        .locator(".semi-select:not(.table-pages *)")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => [
+            node.offsetHeight,
+            getComputedStyle(node.querySelector(".semi-select-selection"))
+              .fontSize,
+          ]),
+        );
+      assert.deepEqual(sizes, Array(count).fill(size));
+    }
+    async function checkArea(label, rows) {
+      const actual = await p
+        .getByPlaceholder(label, { exact: true })
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [el.rows, style.fontSize, style.lineHeight];
+        });
+      assert.deepEqual(actual, [rows, "16px", "24px"]);
+    }
+    await click("站点设置");
+    await checkArea("站点描述", 5);
+    await checkBorder(".settings .semi-input-textarea-wrapper");
+    await checkInputs(".settings");
+    await p.getByPlaceholder("站点名称").fill("测试站点");
+    const homeSize = p.getByPlaceholder("1 至 100 篇，默认 12 篇");
+    assert.equal(await homeSize.inputValue(), "12");
+    await homeSize.fill("3");
+    const archiveSize = p.getByPlaceholder("1 至 100 篇，默认 30 篇");
+    assert.equal(await archiveSize.inputValue(), "30");
+    await archiveSize.fill("2");
+    await p.getByPlaceholder("ICP备案号").fill("  测试ICP备00000000号-1  ");
+    await click("保存设置");
+    await p.getByText("已保存，刷新前台即可查看").first().waitFor();
+    await click("个人资料");
+    const aboutEditor = p.locator('.md-content[aria-label="关于我"]');
+    await aboutEditor.waitFor();
+    const initialAbout = await aboutEditor.innerText();
+    await aboutEditor.fill("测试简介");
+    await click("撤销更改");
+    assert.equal(await aboutEditor.innerText(), initialAbout);
+    await aboutEditor.fill("我的简介");
+    await aboutEditor.press("Control+a");
+    await p.getByRole("button", { name: "加粗", exact: true }).click();
+    await p.getByPlaceholder("昵称").fill("星星");
+    assert.equal(await p.locator(".settings input[type=file]").count(), 0);
+    await click("选择图片");
+    const chooser = p.waitForEvent("filechooser");
+    await click("上传图片");
+    await (await chooser).setFiles({
+      name: "phone.png",
+      mimeType: "image/png",
+      buffer: await p.screenshot({ clip: { x: 0, y: 0, width: 390, height: 640 } }),
+    });
+    await p.locator('.semi-modal .picker button[aria-pressed="true"]').waitFor();
+    assert.equal(await p.locator(".avatar").count(), 0);
+    await click("确认选择");
+    await p.locator(".avatar").waitFor();
+    const src = await p.locator(".avatar").getAttribute("src");
+    async function preview(label) {
+      const count = p.context().pages().length;
+      const pageURL = p.url();
+      await tool(label);
+      const photo = p.locator(".semi-image-preview img").first();
+      await photo.waitFor();
+      assert.equal(await photo.getAttribute("src"), src);
+      assert.equal(p.context().pages().length, count);
+      assert.equal(p.url(), pageURL);
+      await p.keyboard.press("Escape");
+      await photo.waitFor({ state: "hidden" });
+    }
+    await preview("预览头像");
+    await click("选择图片");
+    await p.locator('.semi-modal .picker button[aria-pressed="true"]').waitFor();
+    await click("取消");
+    assert.equal(await p.locator(".avatar").getAttribute("src"), src);
+    const saved = p.waitForResponse((r) => r.url().endsWith("admin/site"));
+    await click("保存资料");
+    assert.equal((await saved).status(), 200);
+    await click("图片库");
+    await p.locator(".data-table img").waitFor();
+    await p.reload();
+    await preview("预览图片 1");
+    await click("文章管理");
+    await p.setViewportSize({ width: 390, height: 560 });
+    await click("新建文章");
+    await click("Markdown 源码");
+    await checkArea("正文支持 Markdown", 12);
+    await checkInputs(".article-form");
+    await checkSelects(3);
+    assert.equal(
+      await p
+        .locator(".article-form .semi-select")
+        .first()
+        .evaluate(
+          (el) =>
+            getComputedStyle(el).borderTopColor ===
+            getComputedStyle(
+              document.querySelector(".article-form .semi-input-wrapper"),
+            ).borderTopColor,
+        ),
+      true,
+    );
+    await checkButton("保存", 40);
+    await p.locator(".semi-select-multiple").click();
+    await click("测试标签");
+    await click(extraTag);
+    await p.locator(".article-form textarea").click();
+    assert.ok(
+      await p
+        .locator(".semi-select-multiple")
+        .evaluate((el) => el.offsetHeight > 40),
+    );
+    assert.ok(
+      await p
+        .locator(".article-form")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    await p.locator(".article-form input").first().waitFor();
+    const sheet = p.locator(".semi-sidesheet-body");
+    await sheet.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    assert.ok(await sheet.evaluate((el) => el.scrollTop > 0));
+    await p.locator(".semi-sidesheet-footer").getByText("取消").click();
+    await p.setViewportSize({ width: 1320, height: 900 });
+    await click("新建文章");
+    await p.locator(".article-form input").first().fill("验证文章");
+    const rich = p.locator(".md-editor [contenteditable=true]");
+    await rich.fill("正文");
+    await click("全屏编辑");
+    assert.ok((await rich.boundingBox()).width > 1200);
+    await click("退出全屏");
+    await rich.press("Control+a");
+    await tool("加粗");
+    await rich.locator("strong").waitFor();
+    await sheet.locator(".md-modes").getByText("Markdown 源码").click();
+    assert.equal(await p.locator(".article-form textarea").inputValue(), "**正文**");
+    await p.locator(".article-form textarea").fill("## 未保存标题\n\n**正文**");
+    await click("全屏编辑");
+    await p.locator(".md-live h2").getByText("未保存标题").waitFor();
+    await p.locator(".md-live strong").getByText("正文").waitFor();
+    const leftPane = await p.locator(".md-split textarea").boundingBox();
+    const rightPane = await p.locator(".md-live").boundingBox();
+    assert.ok(leftPane.x + leftPane.width <= rightPane.x && leftPane.height > 600);
+    const markdown = p.locator(".md-split textarea");
+    const originalMarkdown = await markdown.inputValue();
+    const pickerButton = await p.locator('.md-modes [title="正文配图"]').boundingBox();
+    const sourceButton = await p.locator(".md-modes").getByText("Markdown 源码").boundingBox();
+    assert.ok(pickerButton.x > sourceButton.x && Math.abs(pickerButton.y + pickerButton.height / 2 - sourceButton.y - sourceButton.height / 2) < 2);
+    await markdown.fill("## 章节\n\n这是一段长文。\n\n".repeat(60));
+    async function checkSync(selector, progress) {
+      await p.locator(selector).evaluate((el, ratio) => {
+        el.scrollTop = (el.scrollHeight - el.clientHeight) * ratio;
+      }, progress);
+      await p.waitForFunction(ratio =>
+        [".md-split textarea", ".md-live"].every(selector => {
+          const el = document.querySelector(selector);
+          return Math.abs(el.scrollTop / (el.scrollHeight - el.clientHeight) - ratio) < 0.002;
+        }), progress);
+    }
+    await checkSync(".md-split textarea", 0.43);
+    await checkSync(".md-live", 0.75);
+    await p.keyboard.press("Escape");
+    await p.locator(".md-expanded").waitFor({state:"detached"});
+    await checkSync(".md-live", 1);
+    await checkSync(".md-split textarea", 0);
+    await markdown.fill(originalMarkdown);
+    await p.locator(".semi-sidesheet-footer").getByText("预览").click();
+    await p.locator(".article-preview h2").getByText("未保存标题").waitFor();
+    assert.ok(await p.locator(".article-preview > h1").evaluate(el => {
+      const style = getComputedStyle(el);
+      return parseFloat(style.lineHeight) > parseFloat(style.fontSize);
+    }));
+    await click("返回编辑");
+    assert.equal(await p.locator(".article-form textarea").inputValue(), "## 未保存标题\n\n**正文**");
+    await p.locator(".article-form textarea").fill("正文");
+    await p.locator(".article-form .semi-select").first().click();
+    await click("新分类");
+    await p.locator(".article-form .semi-select").nth(1).click();
+    await click("测试标签");
+    await p.locator(".article-form textarea").first().click();
+    await p.getByText("选择图片", { exact: true }).first().click();
+    await p.locator(".picker img").first().click();
+    await click("确认选择");
+    const coverButton = await p.locator('[title="文章封面"]').boundingBox();
+    const coverSelect = await p.locator(".article-form .semi-select").last().boundingBox();
+    assert.ok(coverButton.x > coverSelect.x && coverButton.y === coverSelect.y && coverButton.height === coverSelect.height);
+    await preview("预览封面");
+    await sheet.waitFor();
+    const bodyInput = p.getByPlaceholder("正文支持 Markdown");
+    const originalBody = await bodyInput.inputValue();
+    await p.getByText("选择图片", { exact: true }).last().click();
+    await p.locator(".semi-modal .picker img").first().click();
+    assert.equal(await bodyInput.inputValue(), originalBody);
+    await click("插入图片（1）");
+    assert.equal(await bodyInput.inputValue(), originalBody + "\n\n![配图](" + src + ")\n");
+    await bodyInput.fill(originalBody);
+    await p.locator(".semi-switch").click();
+    await click("保存");
+    await p.getByText("验证文章", { exact: true }).waitFor();
+    const edit = p
+      .locator("tbody tr[data-row-key]")
+      .filter({ hasText: "验证文章" })
+      .getByText("编辑");
+    const body = sheet.locator("textarea");
+    await edit.click();
+    await p.getByText("编辑文章", { exact: true }).waitFor();
+    await click("Markdown 源码");
+    assert.equal(await body.inputValue(), "正文");
+    await body.fill("取消这次修改");
+    await p.locator(".semi-sidesheet-footer").getByText("取消").click();
+    await edit.click();
+    await click("Markdown 源码");
+    assert.equal(await body.inputValue(), "正文");
+    await body.fill("已编辑的正文");
+    await p.locator(".semi-sidesheet-footer").getByText("保存").click();
+    await sheet.waitFor({ state: "hidden" });
+    await p.reload();
+    await p.locator("tbody tr").filter({hasText:"验证文章"}).getByText("预览").click();
+    await p.locator(".article-preview").getByText("已编辑的正文").waitFor();
+    await click("关闭预览");
+    await edit.click();
+    await click("Markdown 源码");
+    assert.equal(await body.inputValue(), "已编辑的正文");
+    await p.locator(".semi-sidesheet-footer").getByText("取消").click();
+    const token = await p.evaluate(() => sessionStorage.jwt);
+    const api = async (path, method = "GET", data, status = 200) => {
+      const res = await p.request.fetch(url + "/api/admin/" + path, {
+        method,
+        data,
+        headers: { Authorization: "Bearer " + token },
+      });
+      assert.equal(res.status(), status);
+      return res.json();
+    };
+    const terms = await api("terms");
+    for (const t of terms.filter((t) =>
+      ["新分类", "测试标签"].includes(t.Name),
+    )) {
+      await api("terms/" + t.ID, "DELETE", undefined, 409);
+      await api("terms/" + t.ID, "PUT", { Name: t.Name + "改" });
+    }
+    await api("media/" + src.split("/").pop(), "DELETE", undefined, 409);
+    await p.goto(url);
+    await p.locator(".post-pages").waitFor();
+    assert.equal(await p.locator(".card").count(), 3);
+    await p.getByRole("button", {name:"下一页"}).click();
+    assert.equal(await p.locator(".card").count(), 3);
+    await p.locator(".tag-filters button").filter({ hasText: "测试标签改" }).click();
+    assert.equal(await p.locator(".card").count(), 1);
+    const filteredURL = p.url();
+    await p.getByRole("button", {name:"全部标签"}).click();
+    await p.locator(".card .taglist button").filter({ hasText: "测试标签改" }).click();
+    assert.equal(p.url(), filteredURL);
+    assert.equal(await p.locator(".card").count(), 1);
+    assert.equal(await p.locator(".photo").getAttribute("src"), src);
+    const categoryButton = p.locator(".cover button");
+    assert.equal(await categoryButton.innerText(), "新分类改");
+    await categoryButton.click();
+    const categoryURL = new URL(p.url());
+    assert.equal(categoryURL.pathname, "/");
+    assert.match(categoryURL.searchParams.get("category"), /^\d+$/);
+    assert.equal(categoryURL.searchParams.get("tag"), new URL(filteredURL).searchParams.get("tag"));
+    await p.goBack();
+    await p.waitForURL(filteredURL);
+    assert.equal(await p.locator(".brand").innerText(), "测试站点");
+    assert.equal(await p.locator('.footer-info a[href="https://beian.miit.gov.cn/"]').innerText(), "测试ICP备00000000号-1");
+    await p.locator(".card").click();
+    await p.locator("article .photo").waitFor();
+    await p.locator(".love").click();
+    await p.locator(".love[aria-pressed=true]").waitFor();
+    await p.reload();
+    await p.locator(".love[aria-pressed=true]").waitFor();
+    await p.locator(".love").click();
+    await p.locator(".love[aria-pressed=false]").waitFor();
+    await p.locator(".love").click();
+    await p.locator(".love[aria-pressed=true]").waitFor();
+    await p.getByPlaceholder("你的昵称").fill("小星");
+    await p.locator("textarea").fill("这篇文章很有意思！");
+    await click("提交评论");
+    await p.getByText(/评论已提交/).waitFor();
+    const postURL = p.url();
+    await p.reload();
+    await p.locator(".love").waitFor();
+    assert.equal(await p.locator(".reply").count(), 0);
+    const stats = await api("stats?days=7");
+    assert.equal(stats.UV, 1);
+    assert.equal(stats.PV, 4);
+    assert.equal(stats.Reads, 3);
+    assert.equal(stats.Pending, 1);
+    assert.equal(stats.Likes, 1);
+    await p.goto(url + "/archive");
+    await p.locator(".post-pages").waitFor();
+    assert.equal(await p.locator(".archive .item").count(), 2);
+    const archiveCategories = p.locator(".archive-category");
+    const categoryName = await archiveCategories.first().innerText();
+    await archiveCategories.first().click();
+    assert.match(p.url(), /\/archive\?category=\d+$/);
+    await p.reload();
+    assert.equal(await p.locator(".archive .filters .selected").innerText(), categoryName);
+    assert.ok((await archiveCategories.allInnerTexts()).every(name => name === categoryName));
+    await p.locator(".archive .filters button").first().click();
+    assert.equal(p.url(), url + "/archive");
+    const archiveTag = p.locator(".archive .tag-filters button").filter({ hasText: "测试标签改" });
+    await archiveTag.click();
+    assert.match(p.url(), /\/archive\?tag=\d+$/);
+    assert.equal(await archiveCategories.count(), 1);
+    await archiveCategories.first().click();
+    await p.reload();
+    assert.equal(await archiveTag.getAttribute("aria-pressed"), "true");
+    assert.equal(await p.locator(".archive .filters .selected").innerText(), "新分类改");
+    await archiveTag.click();
+    assert.match(p.url(), /\/archive\?category=\d+$/);
+    await p.goto(url + "/admin");
+    await click("访问统计");
+    await p.locator(".traffic-chart canvas").waitFor();
+    await p.screenshot({ path: "dashboard.png", fullPage: true });
+    await click("近 30 天");
+    await p.locator('.traffic-chart[aria-label="浏览量 · 近 30 天"] canvas').waitFor();
+    await p.getByRole("button", {name:"独立访客",exact:true}).click();
+    await p.locator('.traffic-chart[aria-label="独立访客 · 近 30 天"] canvas').waitFor();
+    await tool("切换深色模式");
+    await p.getByRole("button", {name:"文章阅读",exact:true}).click();
+    await p.locator('.traffic-chart[aria-label="文章阅读 · 近 30 天"] canvas').waitFor();
+    await p.screenshot({path:"dashboard-dark.png"});
+    await tool("切换浅色模式");
+    await click("去审核 →");
+    await p.locator("tbody tr[data-row-key]").waitFor();
+    await checkSelects(2, [32, "14px"]);
+    await checkButton("刷新");
+    const refresh = p.getByRole("button", { name: "刷新", exact: true });
+    for (const theme of ["切换深色模式", "切换浅色模式"]) {
+      await p.mouse.move(0, 0);
+      const border = await p
+        .locator(".workspace .semi-input-wrapper")
+        .first()
+        .evaluate((el) => getComputedStyle(el).borderTop);
+      assert.equal(
+        await refresh.evaluate((el) => getComputedStyle(el).borderTop),
+        border,
+      );
+      await refresh.hover();
+      assert.equal(
+        await refresh.evaluate((el) => getComputedStyle(el).borderTopWidth),
+        "1px",
+      );
+      await tool(theme);
+    }
+    await click("通过");
+    await p.locator("tbody tr[data-row-key]").waitFor({ state: "hidden" });
+    await p.goto(postURL);
+    await p.locator(".reply").waitFor();
+    const [comment] = await api("comments");
+    const reader = await b.newPage({ viewport: { width: 390, height: 844 } });
+    reader.setDefaultTimeout(4000);
+    await reader.goto(postURL);
+    await reader.locator(".respond").click();
+    await reader.getByPlaceholder("你的昵称").fill("另一位访客");
+    await reader.locator("textarea").fill("这是一条回复");
+    await reader.getByText("提交回复", { exact: true }).click();
+    await reader.getByText(/评论已提交/).waitFor();
+    const [child] = await api("comments");
+    assert.equal(child.Parent, comment.ID);
+    await api("comments/" + child.ID, "PUT", { Status: "approved" });
+    await reader.reload();
+    await reader.locator(".nested").waitFor();
+    await reader.goto(url + "/post/" + child.Post + "#comment-" + child.ID);
+    await reader.reload();
+    await reader.locator(".nested.highlighted").waitFor();
+    await api("comments/" + comment.ID, "PUT", { Status: "rejected" });
+    await p.reload();
+    await p.locator(".love").waitFor();
+    assert.equal(await p.locator(".reply").count(), 0);
+    await api("comments/" + comment.ID, "DELETE");
+    assert.equal((await api("comments")).length, 0);
+    await p.goto(url + "/admin");
+    await click("友情链接");
+    await click("新增友链");
+    await checkInputs(".semi-modal");
+    await p.getByPlaceholder("站点名称").fill("测试朋友");
+    await p.getByPlaceholder("网站地址").fill("https://example.org/");
+    await click("保存友链");
+    await p.getByText("测试朋友 ↗").waitFor();
+    await reader.goto(url + "/links");
+    await reader.locator(".friends a").waitFor();
+    assert.equal(
+      await reader.locator(".friends a").getAttribute("href"),
+      "https://example.org/",
+    );
+    const visitor = await b.newPage();
+    visitor.setDefaultTimeout(4000);
+    await visitor.goto(url + "/guestbook");
+    await visitor.getByPlaceholder("你的昵称").fill("新朋友");
+    const guestDraft = visitor.locator("textarea");
+    await guestDraft.fill("欢迎常来！");
+    await guestDraft.press("ArrowLeft");
+    await visitor.getByRole("button", { name: "选择文章" }).click();
+    const titleSearch = visitor.getByPlaceholder("搜索文章标题");
+    await titleSearch.fill("不存在的标题");
+    await visitor.getByText("没有找到匹配的文章").waitFor();
+    await titleSearch.fill("验证文");
+    await visitor.locator(".post-options button").click();
+    assert.equal(await guestDraft.inputValue(), "欢迎常来[《验证文章》](/post/" + comment.Post + ")！");
+    await guestDraft.press("Delete");
+    await visitor.getByText("提交留言").click();
+    await visitor.getByText(/留言已提交/).waitFor();
+    await click("留言管理");
+    await click("通过");
+    await p.locator("tbody tr[data-row-key]").waitFor({ state: "hidden" });
+    await p.locator(".semi-select:not(.table-pages *)").click();
+    await p.getByText(/已通过 · 1/).click();
+    const opened = p.waitForEvent("popup");
+    await p.locator("a.discussion-link", {hasText:"欢迎常来"}).click();
+    const located = await opened;
+    await located.locator(".reply.highlighted").waitFor({timeout:4000});
+    assert.match(located.url(), /guestbook#comment-[0-9]+$/);
+    assert.equal(await located.locator(".reply.highlighted p").innerText(), "欢迎常来《验证文章》");
+    const articleHref = await located.locator(".reply.highlighted p a").getAttribute("href");
+    assert.equal(articleHref, "/post/" + comment.Post);
+    assert.equal(await p.locator(".message a", {hasText:"《验证文章》"}).getAttribute("href"), articleHref);
+    await located.close();
+    await click("回复");
+    await checkArea("以博主身份回复", 5);
+    await p.getByPlaceholder("以博主身份回复").fill("谢谢来访！");
+    await click("发布回复");
+    await p.locator("tbody tr[data-row-key]").nth(1).waitFor();
+    await visitor.reload();
+    await visitor.locator(".nested em").waitFor();
+    await visitor.screenshot({ path: "guestbook.png", fullPage: true });
+    await click("互动设置");
+    await checkArea("留言板介绍", 3);
+    await checkArea("友链页介绍", 3);
+    await p.getByPlaceholder("留言板介绍").fill("新的介绍");
+    await p.locator(".settings .semi-switch").nth(2).click();
+    const changed = p.waitForResponse((r) => r.url().endsWith("admin/social"));
+    await click("保存互动设置");
+    assert.equal((await changed).status(), 200);
+    await visitor.reload();
+    await visitor.getByText("此页面暂未开放。").waitFor();
+    assert.equal(
+      (
+        await p.request.post(url + "/api/guestbook", {
+          data: { Name: "x", Body: "x" },
+        })
+      ).status(),
+      403,
+    );
+    const [link] = await api("links");
+    await api("links/" + link.ID, "PUT", { ...link, Enabled: false });
+    assert.deepEqual(
+      await (await p.request.get(url + "/api/links")).json(),
+      [],
+    );
+    await api("links/" + link.ID, "DELETE");
+    await p.goto(url + "/about");
+    await p.locator(".profile img").waitFor();
+    assert.equal(await p.locator(".about-content strong").innerText(), "我的简介");
+    assert.equal(await p.locator(".profile").innerText(), "星星");
+    const [post] = (await api("posts")).filter((p) => p.Title === "验证文章");
+    await api("posts/" + post.ID, "DELETE");
+    for (const t of terms.filter((t) =>
+      ["新分类", "测试标签"].includes(t.Name),
+    ))
+      await api("terms/" + t.ID, "DELETE");
+    await api("media/" + src.split("/").pop(), "DELETE", undefined, 409);
+    const site = await (await p.request.get(url + "/api/site")).json();
+    await api("site", "PUT", { ...site, avatar: "", icp: "" });
+    await api("media/" + src.split("/").pop(), "DELETE");
+    assert.equal((await p.request.get(url + src)).status(), 404);
+    assert.equal(
+      (
+        await p.request.post(url + "/api/admin/media", {
+          headers: { Authorization: "Bearer " + token },
+          multipart: {
+            file: {
+              name: "invalid.png",
+              mimeType: "image/png",
+              buffer: Buffer.from("invalid"),
+            },
+          },
+        })
+      ).status(),
+      400,
+    );
+    await p.goto(url + "/admin#profile");
+    await click("选择图片");
+    const batchChooser = p.waitForEvent("filechooser");
+    await click("上传图片");
+    const files = await batchChooser;
+    assert.ok(files.isMultiple());
+    const samples = [];
+    for (let i = 0; i < 13; i++) {
+      samples.push({
+        name: i + ".png", mimeType: "image/png",
+        buffer: await p.screenshot({clip:{x:0,y:0,width:200+i*4,height:110}}),
+      });
+    }
+    const uploads = [];
+    p.on("response", r => {
+      if (r.url().endsWith("/admin/media") && r.request().method() === "POST") uploads.push(r.status());
+    });
+    await files.setFiles(samples);
+    const gallery = p.locator(".picker-library");
+    await gallery.getByText("共 13 张").waitFor({timeout:10000});
+    assert.deepEqual(uploads, Array(13).fill(200));
+    assert.equal(await gallery.locator(".picker-thumb").count(), 12);
+    await p.screenshot({path:"picker-desktop.png"});
+    await p.setViewportSize({width:390,height:844});
+    await p.screenshot({path:"picker-mobile.png"});
+    assert.ok(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await p.setViewportSize({width:1320,height:900});
+    await gallery.getByText("2", {exact:true}).click();
+    await tool("图片 13");
+    const chosen = await gallery.locator("img").getAttribute("src");
+    await tool("预览图片 13");
+    const enlarged = p.locator(".semi-image-preview img").first();
+    await enlarged.waitFor();
+    assert.equal(await enlarged.getAttribute("src"), chosen);
+    await p.keyboard.press("Escape");
+    await enlarged.waitFor({state:"hidden"});
+    await gallery.getByText("1", {exact:true}).click();
+    await gallery.getByText("2", {exact:true}).click();
+    assert.equal(await gallery.locator(".picker-thumb").getAttribute("aria-pressed"), "true");
+    await click("确认选择");
+    await p.locator(".avatar").waitFor();
+    assert.equal(await p.locator(".avatar").getAttribute("src"), chosen);
+    await click("文章管理");
+    await click("新建文章");
+    const pickers = p.locator(".article-form").getByText("选择图片", {exact:true});
+    await pickers.first().click();
+    await tool("图片 1");
+    await tool("图片 2");
+    assert.equal(await gallery.locator('[aria-pressed="true"]').count(), 1);
+    await p.locator(".semi-modal").getByText("取消", {exact:true}).click();
+    await pickers.last().click();
+    await tool("图片 2");
+    await tool("图片 1");
+    await tool("图片 1");
+    const second = await gallery.locator("img").nth(1).getAttribute("src");
+    await gallery.getByText("2", {exact:true}).last().click();
+    await tool("图片 13");
+    assert.equal(await gallery.locator(".picker-order").innerText(), "2");
+    await click("插入图片（2）");
+    assert.equal(await rich.locator("img").count(), 2);
+    await click("Markdown 源码");
+    assert.equal((await bodyInput.inputValue()).trim(), `![配图](${second})\n\n![配图](${chosen})`);
+    await p.goto(url + "/admin");
+    const layouts = {
+      posts: ["ID", "文章标题", "分类", "标签", "文章日期", "浏览量", "点赞数", "评论数", "状态", "操作"],
+      categories: ["ID", "分类名称", "文章数量", "操作"],
+      tags: ["ID", "标签名称", "文章数量", "操作"],
+      media: [],
+      comments: ["ID", "昵称", "评论内容", "来源", "提交时间", "审核状态", "操作"],
+      guestbook: ["ID", "昵称", "留言内容", "提交时间", "审核状态", "操作"],
+      links: ["ID", "排序", "站点名称", "网站地址", "简介", "展示状态", "操作"],
+      social: ["设置项", "说明", "启用"],
+      stats: ["排名", "文章标题", "阅读量"],
+    };
+    for (const [route, expected] of Object.entries(layouts)) {
+      await p.locator(".route-" + route).click();
+      if (route === "media") {
+        await p.locator(".media-card").nth(12).waitFor();
+        await p.locator(".media-check").first().click();
+        await p.getByText("批量删除（1）").waitFor();
+        await click("全选本页");
+        await p.getByText("批量删除（13）").waitFor();
+        await click("全选本页");
+        assert.ok(await batch.isDisabled());
+        assert.equal(await p.getByText("复制链接", {exact:true}).count(), 13);
+      }
+      await p.waitForFunction(
+        (columns) =>
+          JSON.stringify(
+            Array.from(
+              document.querySelectorAll(".data-table thead th:not(:has(.semi-checkbox))"),
+              (th) => th.innerText.trim(),
+            ),
+          ) === JSON.stringify(columns),
+        expected,
+      );
+      assert.equal(await p.locator("tbody").getByText("删除", { exact: true }).count(), 0);
+      if (!["social", "stats"].includes(route)) {
+        await batch.waitFor();
+        const ids = await p.locator("tbody tr[data-row-key]").evaluateAll(rows => rows.map(r => Number(r.dataset.rowKey)));
+        assert.deepEqual(ids, [...ids].sort((a,b) => b-a));
+      }
+    }
+    for (let i = 0; i < 27; i++)
+      await api("posts", "POST", {
+        Title: "分页 " + i,
+        Body: "test",
+        Category: "技术",
+        Tags: [],
+        Cover: "code",
+        Date: "2026-10-01",
+        Published: false,
+      });
+    await p.locator(".route-posts").click();
+    await p.reload();
+    const rows = p.locator("tbody tr[data-row-key]");
+    await p.getByText("共 33 条", { exact: true }).waitFor();
+    assert.equal(await rows.count(), 15);
+    assert.equal(await rows.first().locator("td").nth(2).innerText(), "分页 26");
+    assert.deepEqual((await rows.first().locator("td").allInnerTexts()).slice(6, 9), ["0", "0", "0"]);
+    assert.equal(await rows.first().locator("td").nth(1).innerText(), await rows.first().getAttribute("data-row-key"));
+    const pages = p.locator(".table-pages");
+    assert.deepEqual(await pages.evaluate((el) => {
+      const bar = el.getBoundingClientRect();
+      const table = el.previousElementSibling.getBoundingClientRect();
+      const card = el.closest(".semi-card-body").getBoundingClientRect();
+      return [bar.top - table.bottom, card.bottom - bar.bottom];
+    }), [12, 12]);
+    await pages.getByText("3", { exact: true }).click();
+    assert.equal(await rows.count(), 3);
+    await p.reload();
+    await pages.waitFor();
+    await p.waitForFunction(
+      () => document.querySelectorAll("tbody tr[data-row-key]").length === 3,
+    );
+    await p.locator(".workspace input").first().fill("分页");
+    await p.waitForFunction(
+      () => document.querySelectorAll("tbody tr[data-row-key]").length === 15,
+    );
+    await p.locator(".workspace input").first().fill("分页 11");
+    await p.getByText("分页 11", { exact: true }).waitFor();
+    assert.equal(await rows.count(), 1);
+    await p.locator(".workspace input").first().fill("分页");
+    await pages.locator(".semi-select").click();
+    await p.locator(".semi-page-select-dropdown .semi-select-option").filter({hasText:/10$/}).first().click();
+    await rows.nth(10).waitFor({ state: "detached" });
+    assert.equal(await rows.count(), 10);
+    await p.reload();
+    await pages.getByText("共 27 条").waitFor();
+    assert.equal(await rows.count(), 10);
+    const jump = pages.locator("input").first();
+    await jump.fill("3");
+    await jump.press("Enter");
+    assert.equal(await rows.count(), 7);
+    await p.locator("thead .semi-checkbox").click();
+    assert.ok(await draft.isDisabled());
+    const counts = () => p.locator(".post-summary .semi-tag").allTextContents();
+    const original = await counts();
+    await publish.click();
+    await click("确认发布");
+    await rows.getByText("已发布", {exact:true}).nth(6).waitFor();
+    assert.equal(Number((await counts())[1]), Number(original[1]) + 7);
+    await p.locator("thead .semi-checkbox").click();
+    assert.ok(await publish.isDisabled());
+    await draft.click();
+    await click("确认转为草稿");
+    await rows.getByText("草稿", {exact:true}).nth(6).waitFor();
+    assert.deepEqual(await counts(), original);
+    await p.locator("thead .semi-checkbox").click();
+    assert.equal(await p.getByText("取消选择").count(), 0);
+    await click("批量删除（7）");
+    await click("取消");
+    assert.equal(await rows.count(), 7);
+    await click("批量删除（7）");
+    await click("确认删除");
+    await pages.getByText("共 20 条").waitFor();
+    assert.equal(await rows.count(), 10);
+    assert.equal(await pages.locator(".semi-page-item-active").innerText(), "2");
+    await p.setViewportSize({ width: 390, height: 844 });
+    const hamburger = p.getByRole("button", { name: "打开菜单" });
+    await hamburger.waitFor();
+    await p.screenshot({ path: "admin-mobile.png" });
+    assert.ok(
+      await p
+        .locator(".workspace")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    assert.ok(
+      await p
+        .locator(".table-scroll")
+        .evaluate((el) => el.scrollWidth > el.clientWidth),
+    );
+    await hamburger.click();
+    await p.locator(".route-social").click();
+    await p.locator(".route-social").waitFor({ state: "hidden" });
+    await p.getByPlaceholder("留言板介绍").waitFor();
+    await p.setViewportSize({ width: 1320, height: 900 });
+    const adminUrl = p.url();
+    const [blogTab] = await Promise.all([p.waitForEvent("popup"), tool("查看博客")]);
+    await blogTab.waitForURL(new URL("/", url).href);
+    await blogTab.locator("main").waitFor();
+    assert.equal(await blogTab.locator('footer a[href="https://beian.miit.gov.cn/"]').count(), 0);
+    await blogTab.close();
+    assert.equal(p.url(), adminUrl);
+    await tool("管理员菜单");
+    await click("修改密码");
+    await checkInputs(".semi-modal");
+    const next = process.env.BLOG_PASS + "x";
+    await p.getByPlaceholder("当前密码").fill("wrong");
+    await p.getByPlaceholder("新密码", { exact: true }).fill(next);
+    await p.getByPlaceholder("确认新密码").fill(next);
+    await click("确认修改");
+    await p.getByText("当前密码不正确").waitFor();
+    await p.getByPlaceholder("当前密码").fill(process.env.BLOG_PASS);
+    await click("确认修改");
+    await p.locator(".login").waitFor();
+    assert.equal(
+      (
+        await p.request.get(url + "/api/admin/account", {
+          headers: { Authorization: "Bearer " + token },
+        })
+      ).status(),
+      401,
+    );
+    await p.locator("input").last().fill(next);
+    await click("登录");
+    await p.locator("tbody tr[data-row-key]").first().waitFor();
+    await tool("管理员菜单");
+    await click("退出登录");
+    await p.locator(".login").waitFor();
+    assert.deepEqual(errors, []);
+    console.log("Blog management passed");
+  } finally {
+    await b.close();
+  }
+})();

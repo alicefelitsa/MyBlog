@@ -1,0 +1,378 @@
+import { DataTable, Metric, actions, useListFilter } from "./DataTable.jsx";
+import React, { useState, useEffect } from "react";
+import {
+  Button,
+  Progress,
+  Typography,
+  Spin,
+  Card,
+  Input,
+  TextArea,
+  Tag,
+  Modal,
+  Toast,
+  Select,
+} from "@douyinfe/semi-ui";
+import "./community.css";
+import { articleIndex, messageParts } from "./articleReference.js";
+
+function discussionLink(c) {
+  const page = c.Post === -3 ? "/guestbook" : "/post/" + c.Post;
+  return c.Visible ? page + "#comment-" + c.ID : page;
+}
+
+function MessageText({ text, post, href, titles }) {
+  const parts = messageParts(text, post === -3 ? titles : null);
+  const locate = (part, key) => href && part.trim()
+    ? <a key={key} className="discussion-link" href={href} target="_blank" rel="noreferrer"
+        title={post === -3 ? "定位到留言" : "定位到评论"}>{part}</a>
+    : part;
+  return <>
+    {parts.map((part, i) => part.href
+      ? <Typography.Text key={i} link={{href: part.href, target: "_blank", rel: "noreferrer"}}>{part.text}</Typography.Text>
+      : locate(part.text, i))}
+    {href && !parts.some(p => !p.href && p.text.trim()) && locate(" 定位留言", "locate")}
+  </>;
+}
+const TrafficChart = React.lazy(() => import("./TrafficChart.jsx"));
+const metrics = { PV: "浏览量", UV: "独立访客", Reads: "文章阅读" };
+export function Dashboard({ api, moderate }) {
+  const [days, D] = useState(7),
+    [stats, S] = useState(null),
+    [metric, M] = useState("PV"),
+    [refresh, R] = useState(0);
+  useEffect(() => {
+    let live = true;
+    S(null);
+    api("admin/stats?days=" + days).then((v) => {
+      if (live) S(v || false);
+    });
+    return () => {
+      live = false;
+    };
+  }, [days, refresh]);
+  return (
+    <div className="stack">
+      <div className="flex">
+        {[7, 30].map((n) => (
+          <Button
+            key={n}
+            theme={days === n ? "solid" : "light"}
+            onClick={() => D(n)}
+          >
+            近 {n} 天
+          </Button>
+        ))}
+        <small>含今天 · 北京时间</small>
+        <Button onClick={() => R(refresh + 1)}>
+          刷新
+        </Button>
+      </div>
+      {!stats ? (
+        stats === false ? (
+          <Typography.Text type="danger">加载失败，请重试</Typography.Text>
+        ) : (
+          <Spin />
+        )
+      ) : (
+        <>
+          <div className="totals">
+            {Object.entries({
+              ...metrics,
+              Likes: "新增点赞",
+              Comments: "收到评论及留言",
+              Pending: "全部待审核",
+            }).map(([key, label]) => (
+              <Metric key={key} value={stats[key]} label={label}>
+                {key === "Pending" && (
+                  <Button theme="borderless" size="small" onClick={moderate}>
+                    去审核 →
+                  </Button>
+                )}
+              </Metric>
+            ))}
+          </div>
+          <Card>
+            <div className="flex">
+              <b>访问趋势</b>
+              {Object.entries(metrics).map(([key, label]) => (
+                <Button
+                  key={key}
+                  type={metric === key ? "primary" : "tertiary"}
+                  theme={metric === key ? "light" : "borderless"}
+                  onClick={() => M(key)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <React.Suspense fallback={<Spin />}>
+              <TrafficChart trend={stats.Trend} metric={metric} label={metrics[metric]} />
+            </React.Suspense>
+          </Card>
+          <Card title="热门文章">
+            <DataTable
+              width={410}
+              rows={stats.Top.map((item, i) => ({ ...item, ID: i + 1 }))}
+              empty="所选时段暂无文章阅读记录。"
+              columns={[
+                { title: "排名", dataIndex: "ID", width: 72 },
+                { title: "文章标题", dataIndex: "Title" },
+                {
+                  title: "阅读量",
+                  dataIndex: "Reads",
+                  width: 152,
+                  render: (n) => (
+                    <div className="read-count">
+                      <Progress
+                        percent={(100 * n) / stats.Top[0].Reads}
+                        showInfo={false}
+                      />
+                      {n}
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </Card>
+          <small>
+            每次前台页面加载计一次浏览，文章页同时计一次阅读。访客按所选时段内的浏览器
+            Cookie
+            去重。新增点赞仅含尚未取消的点赞，收到评论及留言包含未删除的访客留言和评论，不含博主回复。
+          </small>
+        </>
+      )}
+    </div>
+  );
+}
+const statuses = { pending: "待审核", approved: "已通过", rejected: "已拒绝" };
+export function Moderation({ api, board, posts }) {
+  const titles = React.useMemo(() => articleIndex(posts), [posts]);
+  const listKey = board ? "guestbook" : "comments";
+  const [replyTo, R] = useState(null),
+    [body, B] = useState(""),
+    [source, setSource] = useListFilter(listKey, "source", board ? "board" : "all");
+  async function reply() {
+    if (
+      await api("admin/comments/" + replyTo.ID + "/reply", "POST", {
+        Body: body,
+      })
+    ) {
+      Toast.success("回复已发布");
+      R(null);
+      B("");
+      load();
+    }
+  }
+  const [items, S] = useState([]),
+    [filter, F] = useListFilter(listKey, "status", "pending"),
+    [query, Q] = useListFilter(listKey, "search", "");
+  async function load() {
+    const data = await api("admin/comments");
+    if (data) S(data);
+  }
+  useEffect(() => {
+    load();
+  }, []);
+  async function change(c, status) {
+    if (
+      await api(
+        "admin/comments/" + c.ID,
+        "PUT",
+        { Status: status },
+      )
+    ) {
+      Toast.success(statuses[status]);
+      await load();
+    }
+  }
+  const subset = items.filter(
+    (c) =>
+      source === "all" || (source === "board" ? c.Post === -3 : c.Post > 0),
+  );
+  const list = subset.filter(
+    (c) =>
+      (filter === "all" || c.Status === filter) &&
+      [c.Name, c.Body, c.Title]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+
+  return (
+    <Card>
+      <DataTable
+        toolbar={(batchActions) => (
+          <>
+            <div className="flex">
+              <Button size="default" onClick={load}>
+                刷新
+              </Button>
+              {batchActions}
+              {!board && (
+                <Select
+                  size="default"
+                  value={source}
+                  onChange={(v) => {
+                    setSource(v);
+                  }}
+                  optionList={[
+                    { value: "all", label: "全部来源" },
+                    { value: "posts", label: "文章评论" },
+                    { value: "board", label: "留言板" },
+                  ]}
+                />
+              )}
+              <Select
+                size="default"
+                style={{ width: 145 }}
+                value={filter}
+                onChange={(v) => {
+                  F(v);
+                }}
+                optionList={Object.entries({ ...statuses, all: "全部" }).map(
+                  ([value, label]) => ({
+                    value,
+                    label:
+                      label +
+                      " · " +
+                      subset.filter((c) => value === "all" || c.Status === value)
+                        .length,
+                  }),
+                )}
+              />
+              <Input
+                size="default"
+                style={{ width: "min(100%,310px)" }}
+                showClear
+                placeholder="搜索昵称、评论或文章"
+                value={query}
+                onChange={(v) => {
+                  Q(v);
+                }}
+              />
+            </div>
+            <p>点击已公开的正文可定位到前台，文中书名号内的链接打开原文。撤回或拒绝会同时隐藏下级回复。</p>
+          </>
+        )}
+        list={listKey}
+        api={api}
+        afterDelete={load}
+        width={board ? 810 : 970}
+        rows={list}
+        query={JSON.stringify([source, filter, query])}
+        empty={board ? "暂无符合条件的留言" : "暂无符合条件的评论"}
+        columns={[
+          {
+            title: "昵称",
+            dataIndex: "Name",
+            width: 115,
+            render: (name, c) => (
+              <>
+                {name} {c.Author && <Tag color="blue">站长</Tag>}
+              </>
+            ),
+          },
+          {
+            title: board ? "留言内容" : "评论内容",
+            dataIndex: "Body",
+            render: (text, c) => (
+              <div className="message">
+                {!!c.Parent && (
+                  <Typography.Text type="secondary" size="small">
+                    回复 {c.Target} · <MessageText titles={titles} text={c.Quote} post={c.Post} />
+                  </Typography.Text>
+                )}
+                <div><MessageText titles={titles} text={text} post={c.Post} href={c.Visible ? discussionLink(c) : undefined} /></div>
+              </div>
+            ),
+          },
+          ...(board
+            ? []
+            : [
+                {
+                  title: "来源",
+                  dataIndex: "Title",
+                  width: 150,
+                  render: (title, c) => (
+                    <Typography.Text
+                      link={{
+                        href: discussionLink(c),
+                        target: "_blank",
+                        rel: "noreferrer",
+                      }}
+                    >
+                      {title}
+                    </Typography.Text>
+                  ),
+                },
+              ]),
+          { title: "提交时间", dataIndex: "Date", width: 130 },
+          {
+            title: "审核状态",
+            dataIndex: "Status",
+            width: 100,
+            render: (status) => (
+              <Tag
+                color={
+                  { approved: "green", rejected: "red", pending: "orange" }[
+                    status
+                  ]
+                }
+              >
+                {statuses[status]}
+              </Tag>
+            ),
+          },
+          actions(218, (c) => (
+            <>
+              {c.Status === "approved" && (
+                <Button
+                  theme="solid"
+                  onClick={() => {
+                    R(c);
+                    B("");
+                  }}
+                >
+                  回复
+                </Button>
+              )}
+              {c.Status !== "approved" && (
+                <Button theme="solid" onClick={() => change(c, "approved")}>
+                  通过
+                </Button>
+              )}
+              {c.Status !== "rejected" && (
+                <Button onClick={() => change(c, "rejected")}>拒绝</Button>
+              )}
+              {c.Status !== "pending" && (
+                <Button onClick={() => change(c, "pending")}>撤回重审</Button>
+              )}
+            </>
+          )),
+        ]}
+      />
+      {replyTo && (
+        <Modal
+          visible
+          title={"回复 " + replyTo.Name}
+          width="min(520px,94vw)"
+          onCancel={() => R(null)}
+          onOk={reply}
+          okText="发布回复"
+          okButtonProps={{ size: "large", disabled: !body.trim() }}
+          cancelButtonProps={{ size: "large" }}
+        >
+          <p><MessageText titles={titles} text={replyTo.Body} post={replyTo.Post} /></p>
+          <TextArea
+            rows={5}
+            value={body}
+            onChange={B}
+            placeholder="以博主身份回复"
+            maxLength={1000}
+          />
+        </Modal>
+      )}
+    </Card>
+  );
+}

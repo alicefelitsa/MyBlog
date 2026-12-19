@@ -1,0 +1,3 @@
+* text=auto eol=lf
+models/seed.json -text whitespace=cr-at-eol
+web/SearchPanel.vue text eol=crlf
