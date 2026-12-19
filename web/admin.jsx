@@ -1,4 +1,5 @@
 import { DataTable, actions, useListFilter } from "./DataTable.jsx";
+import MarkdownImport from "./MarkdownImport.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -430,6 +431,7 @@ function Admin() {
                       >
                         新建文章
                       </Button>
+                      <MarkdownImport categories={cats} api={api} reload={load} />
                       {batchActions}
                       <Input
                         size="default"

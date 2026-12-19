@@ -173,6 +173,12 @@ const { chromium } = require("playwright-core"),
       assert.equal(await button.evaluate((el) => el.offsetHeight), height);
     }
     await checkButton("新建文章");
+    await click("批量导入");
+    await p.getByLabel("选择 Markdown 文件").setInputFiles({
+      name: "sample.md", mimeType:"text/markdown", buffer:Buffer.from("# 导入示例\n\n正文\n<!-- next-post -->\n# 第二篇\n\n正文"),
+    });
+    await p.getByText("待导入 2 篇").waitFor();
+    await click("取消");
     await checkButton("批量删除");
     const batch = p.getByRole("button", { name: "批量删除", exact: true });
     assert.ok(await batch.isDisabled());
@@ -180,7 +186,7 @@ const { chromium } = require("playwright-core"),
       const {x, y, right} = child.getBoundingClientRect();
       return {x, y, right, text:child.textContent};
     }));
-    assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量删除", "批量发布", "批量转为草稿", ""]);
+    assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量导入", "批量删除", "批量发布", "批量转为草稿", ""]);
     for (let i = 1; i < layout.length; i++) {
       assert.equal(layout[i].y, layout[0].y);
       assert.equal(layout[i].x - layout[i-1].right, 12);
