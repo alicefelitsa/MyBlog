@@ -1155,6 +1155,7 @@ function BackupPanel({ api }) {
 }
 
 function Settings({ site, S, api, profile, library }) {
+  const [tab, setTab] = useState("general");
   const [data, D] = useState(site);
   const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
   const field = (k, v) => D((prev) => ({ ...prev, [k]: v }));
@@ -1183,6 +1184,16 @@ function Settings({ site, S, api, profile, library }) {
       Toast.success("已保存，刷新前台即可查看");
     }
   }
+  const actions = (
+    <div className="flex settings-actions">
+      <Button size="large" theme="solid" onClick={save}>
+        保存{profile ? "资料" : "设置"}
+      </Button>
+      <Button size="large" onClick={() => { D(site); resetEditor(); }}>
+        撤销更改
+      </Button>
+    </div>
+  );
   const form = (
     <div className="stack settings">
       {profile && (
@@ -1258,26 +1269,20 @@ function Settings({ site, S, api, profile, library }) {
           </div>
         );
       })}
-      <div className="flex">
-        <Button size="large" theme="solid" onClick={save}>
-          保存{profile ? "资料" : "设置"}
-        </Button>
-        <Button size="large" onClick={() => { D(site); resetEditor(); }}>
-          撤销更改
-        </Button>
-      </div>
+      {profile && actions}
     </div>
   );
   return (
     <Card>
       {profile ? form : (
-        <Tabs defaultActiveKey="general" className="site-tabs">
+        <Tabs activeKey={tab} onChange={setTab} className="site-tabs">
           <TabPane itemKey="general" tab="基本设置">{form}</TabPane>
           <TabPane itemKey="backup" tab="备份与恢复">
             <BackupPanel api={api} />
           </TabPane>
         </Tabs>
       )}
+      {!profile && tab === "general" && actions}
     </Card>
   );
 }

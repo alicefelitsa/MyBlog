@@ -251,13 +251,17 @@ const { chromium } = require("playwright-core"),
         const area = tabs.querySelector(".semi-tabs-content");
         const bar = tabs.querySelector(".semi-tabs-bar");
         const top = bar.getBoundingClientRect().top;
+        const footer = tabs.parentElement.querySelector(".settings-actions");
+        const bottomBar = footer.getBoundingClientRect().top;
         area.scrollTop = area.scrollHeight;
-        const save = area.querySelector(".settings .semi-button");
+        const last = area.querySelector('input[placeholder="ICP备案号"]');
         const workspace = tabs.closest(".workspace");
         return {
           scrolled: area.scrollTop > 0,
-          fixed: top === bar.getBoundingClientRect().top,
-          reachable: save.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          fixed: top === bar.getBoundingClientRect().top && bottomBar === footer.getBoundingClientRect().top,
+          reachable: last.getBoundingClientRect().bottom <= bottomBar &&
+            footer.getBoundingClientRect().bottom <= workspace.getBoundingClientRect().bottom &&
+            footer.querySelectorAll("button").length === 2,
           outer: workspace.scrollHeight <= workspace.clientHeight + 1,
         };
       });
@@ -268,6 +272,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("站点名称").fill("切换时保留");
     await checkTabScroll(1320, 650);
     await click("备份与恢复");
+    assert.equal(await p.locator(".settings-actions").count(), 0);
     const backupDownload = p.waitForEvent("download");
     await click("一键备份");
     const backupFile = await backupDownload;

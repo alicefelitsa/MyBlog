@@ -274,7 +274,20 @@ small {
 }
 
 .workspace > .semi-card > .semi-card-body:has(> .site-tabs) {
+  display: flex;
+  flex-direction: column;
   padding-top: 0;
+}
+.site-tabs {
+  flex: 1;
+}
+.site-tabs .semi-tabs-content:has(.settings) {
+  padding-bottom: var(--block-space);
+}
+.site-tabs + .settings-actions {
+  flex: none;
+  border-top: 1px solid var(--semi-color-border);
+  padding-top: var(--block-space);
 }
 .site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
   padding-block: 20px var(--block-space);
