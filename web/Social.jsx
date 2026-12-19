@@ -14,12 +14,28 @@ import {
   Spin,
 } from "@douyinfe/semi-ui";
 export function SocialSettings({ api }) {
-  const [data, D] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [data, setData] = useState(null);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
-    api("social").then(D);
+    api("social").then((settings) => {
+      setSaved(settings);
+      setData(settings);
+    });
   }, []);
   if (!data) return <Spin />;
-  const change = (k) => (v) => D((old) => ({ ...old, [k]: v }));
+  const change = (k) => (v) => setData((old) => ({ ...old, [k]: v }));
+  async function save() {
+    setSaving(true);
+    try {
+      if (await api("admin/social", "PUT", data)) {
+        setSaved(data);
+        Toast.success("互动设置已保存");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <Card className="settings-card">
       <div className="settings-scroll">
@@ -80,15 +96,11 @@ export function SocialSettings({ api }) {
         </div>
       </div>
       <div className="flex settings-actions">
-        <Button
-          size="large"
-          theme="solid"
-          onClick={async () => {
-            if (await api("admin/social", "PUT", data))
-              Toast.success("互动设置已保存");
-          }}
-        >
+        <Button size="large" theme="solid" loading={saving} onClick={save}>
           保存互动设置
+        </Button>
+        <Button size="large" disabled={saving} onClick={() => setData(saved)}>
+          撤销更改
         </Button>
       </div>
     </Card>
