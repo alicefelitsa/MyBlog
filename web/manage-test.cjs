@@ -232,11 +232,27 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(actual, [rows, "16px", "24px"]);
     }
     await click("站点设置");
+    await p.getByPlaceholder("站点名称").fill("切换时保留");
+    await click("备份与恢复");
     const backupDownload = p.waitForEvent("download");
     await click("一键备份");
     const backupFile = await backupDownload;
     assert.match(backupFile.suggestedFilename(), /^blog-backup-\d{8}-\d{6}\.zip$/);
     assert.equal(await backupFile.failure(), null);
+    await click("基本设置");
+    assert.equal(await p.getByPlaceholder("站点名称").inputValue(), "切换时保留");
+    await click("备份与恢复");
+    await p.setViewportSize({ width: 390, height: 760 });
+    await p.getByText("一键恢复", { exact: true }).waitFor();
+    assert.ok(await p.locator(".site-tabs").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await p.setViewportSize({ width: 1320, height: 900 });
+    const chooseBackup = p.waitForEvent("filechooser");
+    await click("一键恢复");
+    await (await chooseBackup).setFiles(await backupFile.path());
+    await click("确认恢复");
+    await p.getByText("恢复成功", { exact: true }).waitFor();
+    await Promise.all([p.waitForEvent("load"), click("刷新后台")]);
+    await p.getByPlaceholder("站点名称").waitFor();
     await checkArea("站点描述", 5);
     await checkBorder(".settings .semi-input-textarea-wrapper");
     await checkInputs(".settings");

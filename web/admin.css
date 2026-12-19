@@ -252,11 +252,27 @@ p {
 small {
   font-size: var(--semi-font-size-small);
 }
+.site-tabs .settings {
+  padding-top: 20px;
+}
+.backup-panel {
+  max-width: 760px;
+}
 .site-backup {
   justify-content: space-between;
+  padding: 24px 0;
+}
+.site-backup + .site-backup {
   border-top: 1px solid var(--semi-color-border);
-  margin-top: 12px;
-  padding-top: 20px;
+}
+.site-backup > div {
+  flex: 1 1 320px;
+  line-height: 1.8;
+}
+@media (max-width: 520px) {
+  .site-backup .semi-button {
+    width: 100%;
+  }
 }
 .settings {
   max-width: 760px;

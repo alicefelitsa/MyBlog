@@ -12,6 +12,8 @@ type Handlers struct {
 	config                  config.Config
 	auth                    sync.RWMutex
 	backup                  sync.Mutex
+	site                    sync.RWMutex
+	pending                 *pendingRestore
 	loginSlots, uploadSlots chan struct{}
 }
 

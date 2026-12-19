@@ -2,6 +2,8 @@ import { DataTable, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Tabs,
+  TabPane,
   Layout,
   Nav,
   Space,
@@ -25,6 +27,7 @@ import {
 } from "@douyinfe/semi-ui";
 import {
   IconDownload,
+  IconUpload,
   IconArticle,
   IconFolder,
   IconGridStroked,
@@ -201,7 +204,7 @@ function Admin() {
   }
   async function api(url, method = "GET", data) {
     try {
-      const upload = data instanceof FormData;
+      const upload = data instanceof FormData || data instanceof File;
       const res = await fetch("/api/" + url, {
         method,
         headers: {
@@ -1059,9 +1062,47 @@ function Picker({ buttonText = "选择图片", images, pick, upload, label, curr
     </div>
   );
 }
-function Settings({ site, S, api, profile, library }) {
-  const [data, D] = useState(site);
+function BackupPanel({ api }) {
   const [backingUp, setBackingUp] = useState(false);
+  const restoreFile = React.useRef(null);
+  const [restoring, setRestoring] = useState(false);
+  async function restore(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2 ** 31) return Toast.error("备份文件不能超过 2 GB");
+    setRestoring(true);
+    const checked = await api("admin/restore", "POST", file);
+    setRestoring(false);
+    if (!checked) return;
+    const { id, preview } = checked;
+    const finish = (confirm) => api("admin/restore/confirm", "POST", { id, confirm });
+    Modal.confirm({
+      title: "确认覆盖当前站点数据？",
+      content: (
+        <div style={{ overflowWrap: "anywhere" }}>
+          <b>{file.name}</b>
+          <p>备份包含 {preview.Posts} 篇文章、{preview.Comments} 条评论及留言、{preview.Images} 张图片。</p>
+          <p>恢复将替换数据库和图片库，未保存的修改会丢失。当前数据会自动保留在服务器 backups/ 目录。登录凭据和本地配置保持不变。</p>
+        </div>
+      ),
+      okText: "确认恢复",
+      cancelText: "取消",
+      okButtonProps: { type: "danger" },
+      onCancel: () => finish(false),
+      onOk: async () => {
+        setRestoring(true);
+        const result = await finish(true);
+        setRestoring(false);
+        if (result) Modal.success({
+          title: "恢复成功",
+          content: <div style={{ overflowWrap: "anywhere" }}>恢复前的数据保存在 {result.safety}/</div>,
+          okText: "刷新后台",
+          afterClose: () => window.location.reload(),
+        });
+      },
+    });
+  }
   async function backup() {
     setBackingUp(true);
     try {
@@ -1078,6 +1119,42 @@ function Settings({ site, S, api, profile, library }) {
       setBackingUp(false);
     }
   }
+  return (
+    <div className="backup-panel">
+      <section className="flex site-backup">
+        <div>
+          <Typography.Text strong>数据备份</Typography.Text>
+          <div>
+            <Typography.Text type="secondary" size="small">
+              下载数据库和图片库的 ZIP 压缩包，不含登录凭据和本地配置。
+            </Typography.Text>
+          </div>
+        </div>
+        <Button size="large" icon={<IconDownload />} loading={backingUp} disabled={restoring} onClick={backup}>
+          {backingUp ? "正在打包…" : "一键备份"}
+        </Button>
+      </section>
+      <section className="flex site-backup">
+        <div>
+          <Typography.Text strong>数据恢复</Typography.Text>
+          <div>
+            <Typography.Text type="secondary" size="small">
+              选择一键备份生成的 ZIP（最大 2 GB），校验并确认后覆盖当前数据。
+            </Typography.Text>
+          </div>
+        </div>
+        <input hidden ref={restoreFile} type="file" accept=".zip,application/zip" onChange={restore} />
+        <Button size="large" type="danger" icon={<IconUpload />} disabled={backingUp}
+          loading={restoring} onClick={() => restoreFile.current.click()}>
+          {restoring ? "处理中…" : "一键恢复"}
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+function Settings({ site, S, api, profile, library }) {
+  const [data, D] = useState(site);
   const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
   const field = (k, v) => D((prev) => ({ ...prev, [k]: v }));
   const fields = profile
@@ -1104,98 +1181,93 @@ function Settings({ site, S, api, profile, library }) {
       Toast.success("已保存，刷新前台即可查看");
     }
   }
+  const form = (
+    <div className="stack settings">
+      {profile && (
+        <>
+          <div className="flex">
+            <b>头像</b>
+            {data.avatar && (
+              <>
+                <Button
+                  theme="borderless"
+                  className="zoom-photo"
+                  aria-label="预览头像"
+                  onClick={() => library.showPreview({ src: data.avatar })}
+                >
+                  <img className="avatar" src={data.avatar} alt="" />
+                </Button>
+                <Button size="large" onClick={() => field("avatar", "")}>
+                  移除
+                </Button>
+              </>
+            )}
+          </div>
+          <Picker
+            {...library}
+            current={data.avatar}
+            pick={(src) => field("avatar", src)}
+            label="头像"
+          />
+        </>
+      )}
+      {fields.map(([label, key, n]) => {
+        if (key === "homePageSize" || key === "archivePageSize") return (
+          <div key={key}>
+            <Typography.Text strong>{label}</Typography.Text>
+            <InputNumber size="large" style={{ width: "100%" }} min={1} max={100}
+              precision={0} aria-label={label} placeholder={`1 至 100 篇，默认 ${n} 篇`}
+              value={data[key] ?? String(n)} onChange={v => field(key, String(v ?? ""))} />
+          </div>
+        );
+        if (key === "about") return (
+          <React.Suspense key={key} fallback={<Typography.Text>正在加载编辑器…</Typography.Text>}>
+            <MarkdownEditor key={revision} label={label} allowExpand={false}
+              value={data.about || ""} onChange={v => field(key, v)}>
+              {insert => <Picker {...library} size="small" multiple pick={insert} label="关于我配图" buttonText="插入图片" />}
+            </MarkdownEditor>
+            <Typography.Text type={Array.from(data.about || "").length > n ? "danger" : "tertiary"} size="small">
+              {Array.from(data.about || "").length} / {n}（含 Markdown 标记）
+            </Typography.Text>
+          </React.Suspense>
+        );
+        const Control = key === "description"
+          ? TextArea
+          : Input;
+        return (
+          <div key={key}>
+            <Typography.Text strong>{label}</Typography.Text>
+            <Control
+              size={Control === Input ? "large" : undefined}
+              rows={Control === TextArea ? 5 : undefined}
+              maxLength={n}
+              value={data[key]}
+              placeholder={label}
+              onChange={(v) => field(key, v)}
+            />
+          </div>
+        );
+      })}
+      <div className="flex">
+        <Button size="large" theme="solid" onClick={save}>
+          保存{profile ? "资料" : "设置"}
+        </Button>
+        <Button size="large" onClick={() => { D(site); resetEditor(); }}>
+          撤销更改
+        </Button>
+      </div>
+    </div>
+  );
   return (
     <Card>
-      <div className="stack settings">
-        {profile && (
-          <>
-            <div className="flex">
-              <b>头像</b>
-              {data.avatar && (
-                <>
-                  <Button
-                    theme="borderless"
-                    className="zoom-photo"
-                    aria-label="预览头像"
-                    onClick={() => library.showPreview({ src: data.avatar })}
-                  >
-                    <img className="avatar" src={data.avatar} alt="" />
-                  </Button>
-                  <Button size="large" onClick={() => field("avatar", "")}>
-                    移除
-                  </Button>
-                </>
-              )}
-            </div>
-            <Picker
-              {...library}
-              current={data.avatar}
-              pick={(src) => field("avatar", src)}
-              label="头像"
-            />
-          </>
-        )}
-        {fields.map(([label, key, n]) => {
-          if (key === "homePageSize" || key === "archivePageSize") return (
-            <div key={key}>
-              <Typography.Text strong>{label}</Typography.Text>
-              <InputNumber size="large" style={{ width: "100%" }} min={1} max={100}
-                precision={0} aria-label={label} placeholder={`1 至 100 篇，默认 ${n} 篇`}
-                value={data[key] ?? String(n)} onChange={v => field(key, String(v ?? ""))} />
-            </div>
-          );
-          if (key === "about") return (
-            <React.Suspense key={key} fallback={<Typography.Text>正在加载编辑器…</Typography.Text>}>
-              <MarkdownEditor key={revision} label={label} allowExpand={false}
-                value={data.about || ""} onChange={v => field(key, v)}>
-                {insert => <Picker {...library} size="small" multiple pick={insert} label="关于我配图" buttonText="插入图片" />}
-              </MarkdownEditor>
-              <Typography.Text type={Array.from(data.about || "").length > n ? "danger" : "tertiary"} size="small">
-                {Array.from(data.about || "").length} / {n}（含 Markdown 标记）
-              </Typography.Text>
-            </React.Suspense>
-          );
-          const Control = key === "description"
-            ? TextArea
-            : Input;
-          return (
-            <div key={key}>
-              <Typography.Text strong>{label}</Typography.Text>
-              <Control
-                size={Control === Input ? "large" : undefined}
-                rows={Control === TextArea ? 5 : undefined}
-                maxLength={n}
-                value={data[key]}
-                placeholder={label}
-                onChange={(v) => field(key, v)}
-              />
-            </div>
-          );
-        })}
-        <div className="flex">
-          <Button size="large" theme="solid" onClick={save}>
-            保存{profile ? "资料" : "设置"}
-          </Button>
-          <Button size="large" onClick={() => { D(site); resetEditor(); }}>
-            撤销更改
-          </Button>
-        </div>
-        {!profile && (
-          <section className="flex site-backup">
-            <div>
-              <Typography.Text strong>数据备份</Typography.Text>
-              <div>
-                <Typography.Text type="secondary" size="small">
-                  下载数据库和图片库的 ZIP 压缩包，不含登录凭据和本地配置。
-                </Typography.Text>
-              </div>
-            </div>
-            <Button size="large" icon={<IconDownload />} loading={backingUp} onClick={backup}>
-              {backingUp ? "正在打包…" : "一键备份"}
-            </Button>
-          </section>
-        )}
-      </div>
+      {profile ? form : (
+        <Tabs defaultActiveKey="general" className="site-tabs">
+          <TabPane itemKey="general" tab="基本设置">{form}</TabPane>
+          <TabPane itemKey="backup" tab="备份与恢复">
+            <BackupPanel api={api} />
+          </TabPane>
+        </Tabs>
+      )}
     </Card>
   );
 }
