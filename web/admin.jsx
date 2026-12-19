@@ -690,11 +690,11 @@ function ArticlePanel({ editing, busy, save, close, preview, children }) {
       onCancel={close}
       footer={
         <div className="flex">
-          <Button size="large" disabled={busy} onClick={close}>
+          <Button disabled={busy} onClick={close}>
             取消
           </Button>
-          <Button size="large" onClick={preview}>预览</Button>
-          <Button size="large" theme="solid" loading={busy} onClick={save}>
+          <Button onClick={preview}>预览</Button>
+          <Button theme="solid" loading={busy} onClick={save}>
             保存
           </Button>
         </div>
@@ -1186,10 +1186,10 @@ function Settings({ site, S, api, profile, library }) {
   }
   const actions = (
     <div className="flex settings-actions">
-      <Button size="large" theme="solid" onClick={save}>
+      <Button theme="solid" onClick={save}>
         保存{profile ? "资料" : "设置"}
       </Button>
-      <Button size="large" onClick={() => { D(site); resetEditor(); }}>
+      <Button onClick={() => { D(site); resetEditor(); }}>
         撤销更改
       </Button>
     </div>

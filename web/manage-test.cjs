@@ -264,10 +264,10 @@ const { chromium } = require("playwright-core"),
           return {
             atBottom, fixed,
             outer: workspace.scrollHeight <= workspace.clientHeight + 1,
-            buttons: footer.querySelectorAll("button").length,
+            buttons: Array.from(footer.querySelectorAll("button"), b => b.offsetHeight),
           };
         }, lastField);
-        assert.deepEqual(result, { atBottom: true, fixed: true, outer: true, buttons });
+        assert.deepEqual(result, { atBottom: true, fixed: true, outer: true, buttons: Array(buttons).fill(32) });
       }
       await p.setViewportSize(original);
     }
@@ -287,7 +287,8 @@ const { chromium } = require("playwright-core"),
           fixed: top === bar.getBoundingClientRect().top && bottomBar === footer.getBoundingClientRect().top,
           reachable: last.getBoundingClientRect().bottom <= bottomBar &&
             footer.getBoundingClientRect().bottom <= workspace.getBoundingClientRect().bottom &&
-            footer.querySelectorAll("button").length === 2,
+            footer.querySelectorAll("button").length === 2 &&
+            [...footer.querySelectorAll("button")].every(b => b.offsetHeight === 32),
           outer: workspace.scrollHeight <= workspace.clientHeight + 1,
         };
       });
@@ -407,7 +408,9 @@ const { chromium } = require("playwright-core"),
         ),
       true,
     );
-    await checkButton("保存", 40);
+    assert.deepEqual(await p.locator(".semi-sidesheet-footer button").evaluateAll(
+      buttons => buttons.map(b => b.offsetHeight),
+    ), [32, 32, 32]);
     await p.locator(".semi-select-multiple").click();
     await click("测试标签");
     await click(extraTag);

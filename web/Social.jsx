@@ -96,10 +96,10 @@ export function SocialSettings({ api }) {
         </div>
       </div>
       <div className="flex settings-actions">
-        <Button size="large" theme="solid" loading={saving} onClick={save}>
+        <Button theme="solid" loading={saving} onClick={save}>
           保存互动设置
         </Button>
-        <Button size="large" disabled={saving} onClick={() => setData(saved)}>
+        <Button disabled={saving} onClick={() => setData(saved)}>
           撤销更改
         </Button>
       </div>
