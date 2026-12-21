@@ -118,7 +118,12 @@ async function like() {
   }
 }
 const picker = ref(null);
+const options = ref(null);
 const searchTitle = ref("");
+function resetScroll() {
+  if (options.value) options.value.scrollTop = 0;
+}
+watch(searchTitle, resetScroll, { flush: "post" });
 const pickerError = ref("");
 const matches = computed(() => {
   const query = searchTitle.value.trim().toLowerCase();
@@ -127,6 +132,7 @@ const matches = computed(() => {
 function openPicker() {
   searchTitle.value = pickerError.value = "";
   picker.value.showModal();
+  resetScroll();
 }
 function insertArticle(post) {
   const field = editor.value;
@@ -231,7 +237,7 @@ async function submit() {
           placeholder="搜索文章标题" @input="pickerError = ''" />
         <small v-if="pickerError" role="alert">{{ pickerError }}</small>
         <small v-if="!matches.length" role="status">没有找到匹配的文章</small>
-        <section v-else class="post-options">
+        <section v-else ref="options" class="post-options">
           <button v-for="post in matches" :key="post.ID" type="button" @click="insertArticle(post)">
             {{ post.Title }}
             <small>{{ post.Date }} · {{ post.Category }} · ID {{ post.ID }}</small>
@@ -280,14 +286,15 @@ async function submit() {
   font-size: 14px;
 }
 .picker-panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: 20px;
   max-height: 72dvh;
-  grid-template-columns: minmax(0, 1fr);
 }
+.picker-panel > :not(.post-options) { flex: none; }
 .picker-panel [role="alert"] { color: #d84466; }
-.post-options { overflow-y: auto; padding: 0; overscroll-behavior: contain; }
+.post-options { min-height: 0; overflow-y: auto; padding: 0; overscroll-behavior: contain; }
 .post-options button {
   display: block;
   width: 100%;

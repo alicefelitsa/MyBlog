@@ -722,6 +722,13 @@ const { chromium } = require("playwright-core"),
     );
     const visitor = await b.newPage();
     visitor.setDefaultTimeout(4000);
+    await visitor.route("**/api/posts", async route => {
+      const posts = await (await route.fetch()).json();
+      const extra = Array.from({ length: 40 }, (_, i) => ({
+        ...posts[0], ID: 10000 + i, Title: "滚动测试 " + i,
+      }));
+      await route.fulfill({ json: posts.concat(extra) });
+    }, { times: 1 });
     await visitor.goto(url + "/guestbook");
     await visitor.getByPlaceholder("你的昵称").fill("新朋友");
     const guestDraft = visitor.locator("textarea");
@@ -729,6 +736,14 @@ const { chromium } = require("playwright-core"),
     await guestDraft.press("ArrowLeft");
     await visitor.getByRole("button", { name: "选择文章" }).click();
     const titleSearch = visitor.getByPlaceholder("搜索文章标题");
+    const options = visitor.locator(".post-options");
+    const searchTop = (await titleSearch.boundingBox()).y;
+    await options.hover();
+    await visitor.mouse.wheel(0, 500);
+    await visitor.waitForFunction(() => document.querySelector(".post-options").scrollTop > 0);
+    assert.equal((await titleSearch.boundingBox()).y, searchTop);
+    await titleSearch.fill("滚动测试");
+    await visitor.waitForFunction(() => document.querySelector(".post-options").scrollTop === 0);
     await titleSearch.fill("不存在的标题");
     await visitor.getByText("没有找到匹配的文章").waitFor();
     await titleSearch.fill("验证文");
