@@ -1,4 +1,4 @@
-import { DataTable, actions } from "./DataTable.jsx";
+import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
 import React, { useEffect, useState } from "react";
 import {
   Button,
@@ -139,33 +139,31 @@ export function Friends({ api }) {
     <Card>
       <DataTable
         toolbar={(batchActions) => (
-          <>
-            <div className="flex">
-              <Button
-                size="default"
-                theme="solid"
-                onClick={() =>
-                  E({
-                    Name: "",
-                    URL: "",
-                    Logo: "",
-                    Description: "",
-                    Priority: 0,
-                    Enabled: true,
-                  })
-                }
-              >
-                新增友链
-              </Button>
-              {batchActions}
-              <Typography.Text
-                link={{ href: "/links", target: "_blank", rel: "noreferrer" }}
-              >
-                查看友链页 ↗
-              </Typography.Text>
-            </div>
-            <p>排序值越大越靠前。可在互动设置中修改介绍或关闭整个页面。</p>
-          </>
+          <div className="flex">
+            <Button
+              size="default"
+              theme="solid"
+              onClick={() =>
+                E({
+                  Name: "",
+                  URL: "",
+                  Logo: "",
+                  Description: "",
+                  Priority: 0,
+                  Enabled: true,
+                })
+              }
+            >
+              新增友链
+            </Button>
+            {batchActions}
+            <Typography.Text
+              link={{ href: "/links", target: "_blank", rel: "noreferrer" }}
+            >
+              查看友链页 ↗
+            </Typography.Text>
+            <ToolbarHint>排序值越大越靠前。可在互动设置中修改介绍或关闭整个页面。</ToolbarHint>
+          </div>
         )}
         list="links"
         api={api}

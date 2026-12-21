@@ -106,23 +106,6 @@ func (h *Handlers) SetPublication(x *gin.Context) {
 	respond(x, true, models.SetPublication(h.db, v.IDs, *v.Published))
 }
 
-func (h *Handlers) ImportPosts(x *gin.Context) {
-	var batch struct {
-		Posts     []models.MarkdownPost
-		Published bool
-	}
-	if x.ShouldBindJSON(&batch) != nil {
-		reject(x, 400, "无法读取文章，请检查格式或减少篇数")
-		return
-	}
-	err := models.ImportPosts(h.db, batch.Posts, batch.Published)
-	if err == models.Duplicate {
-		reject(x, 409, "存在重复标题，本批未导入")
-		return
-	}
-	respond(x, true, err)
-}
-
 func (h *Handlers) SavePost(x *gin.Context) {
 	var p models.Post
 	if x.ShouldBindJSON(&p) != nil || strings.TrimSpace(p.Title) == "" || strings.TrimSpace(p.Category) == "" || strings.TrimSpace(p.Body) == "" {
@@ -151,18 +134,4 @@ func finish(x *gin.Context, db *sql.DB, q string, args ...any) {
 		return
 	}
 	x.JSON(200, true)
-}
-
-func (h *Handlers) AddDiscussion(x *gin.Context) {
-	var b models.DiscussionBatch
-	if x.ShouldBindJSON(&b) != nil {
-		reject(x, 400, "导入格式错误")
-		return
-	}
-	err := models.AddDiscussion(h.db, b)
-	if err == models.Invalid {
-		reject(x, 400, "整批未写入，请检查文章是否变更、标签与评论长度及留言板开关")
-		return
-	}
-	respond(x, true, err)
 }

@@ -1,5 +1,4 @@
-import { DataTable, actions, useListFilter } from "./DataTable.jsx";
-import MarkdownImport from "./MarkdownImport.jsx";
+import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -431,7 +430,6 @@ function Admin() {
                       >
                         新建文章
                       </Button>
-                      <MarkdownImport categories={cats} api={api} reload={load} />
                       {batchActions}
                       <Input
                         size="default"
@@ -512,13 +510,11 @@ function Admin() {
             <Card>
               <DataTable
                 toolbar={(batchActions) => (
-                  <>
-                    <div className="flex">
-                      <Uploader {...library} size="default" />
-                      {batchActions}
-                    </div>
-                    <p>上传的图片可通过链接公开访问，请勿上传私人文件。</p>
-                  </>
+                  <div className="flex">
+                    <Uploader {...library} size="default" />
+                    {batchActions}
+                    <ToolbarHint>上传的图片可通过链接公开访问，请勿上传私人文件。</ToolbarHint>
+                  </div>
                 )}
                 list="media"
                 api={api}
@@ -737,15 +733,13 @@ function Terms({ terms, posts, api, load, kind }) {
     <Card>
       <DataTable
         toolbar={(batchActions) => (
-          <>
-            <div className="flex">
-              <Button theme="solid" icon={<IconPlus />} onClick={() => openEditor()}>
-                添加{label}
-              </Button>
-              {batchActions}
-            </div>
-            <p>重命名会同步更新所有文章。删除前请先解除文章关联。</p>
-          </>
+          <div className="flex">
+            <Button theme="solid" icon={<IconPlus />} onClick={() => openEditor()}>
+              添加{label}
+            </Button>
+            {batchActions}
+            <ToolbarHint>重命名会同步更新所有文章。删除前请先解除文章关联。</ToolbarHint>
+          </div>
         )}
         list={kind}
         api={api}

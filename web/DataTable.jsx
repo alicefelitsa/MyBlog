@@ -21,6 +21,17 @@ export function useListFilter(list, field, initial) {
     setValue(next);
   }];
 }
+export function ToolbarHint({ children }) {
+  return (
+    <div className="toolbar-hint">
+      <span>{children}</span>
+      <Button aria-label="操作提示" theme="borderless" onClick={() => Modal.info({ title: "操作提示", content: children })}>
+        ⓘ
+      </Button>
+    </div>
+  );
+}
+
 export function DataTable({
   query = "",
   toolbar,

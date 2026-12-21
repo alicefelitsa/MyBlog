@@ -1,4 +1,4 @@
-import { DataTable, Metric, actions, useListFilter } from "./DataTable.jsx";
+import { DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import {
   Button,
@@ -203,57 +203,55 @@ export function Moderation({ api, board, posts }) {
     <Card>
       <DataTable
         toolbar={(batchActions) => (
-          <>
-            <div className="flex">
-              <Button size="default" onClick={load}>
-                刷新
-              </Button>
-              {batchActions}
-              {!board && (
-                <Select
-                  size="default"
-                  value={source}
-                  onChange={(v) => {
-                    setSource(v);
-                  }}
-                  optionList={[
-                    { value: "all", label: "全部来源" },
-                    { value: "posts", label: "文章评论" },
-                    { value: "board", label: "留言板" },
-                  ]}
-                />
-              )}
+          <div className="flex">
+            <Button size="default" onClick={load}>
+              刷新
+            </Button>
+            {batchActions}
+            {!board && (
               <Select
                 size="default"
-                style={{ width: 145 }}
-                value={filter}
+                value={source}
                 onChange={(v) => {
-                  F(v);
+                  setSource(v);
                 }}
-                optionList={Object.entries({ ...statuses, all: "全部" }).map(
-                  ([value, label]) => ({
-                    value,
-                    label:
-                      label +
-                      " · " +
-                      subset.filter((c) => value === "all" || c.Status === value)
-                        .length,
-                  }),
-                )}
+                optionList={[
+                  { value: "all", label: "全部来源" },
+                  { value: "posts", label: "文章评论" },
+                  { value: "board", label: "留言板" },
+                ]}
               />
-              <Input
-                size="default"
-                style={{ width: "min(100%,310px)" }}
-                showClear
-                placeholder="搜索昵称、评论或文章"
-                value={query}
-                onChange={(v) => {
-                  Q(v);
-                }}
-              />
-            </div>
-            <p>点击已公开的正文可定位到前台，文中书名号内的链接打开原文。撤回或拒绝会同时隐藏下级回复。</p>
-          </>
+            )}
+            <Select
+              size="default"
+              style={{ width: 145 }}
+              value={filter}
+              onChange={(v) => {
+                F(v);
+              }}
+              optionList={Object.entries({ ...statuses, all: "全部" }).map(
+                ([value, label]) => ({
+                  value,
+                  label:
+                    label +
+                    " · " +
+                    subset.filter((c) => value === "all" || c.Status === value)
+                      .length,
+                }),
+              )}
+            />
+            <Input
+              size="default"
+              style={{ width: "min(100% - 44px, 310px)" }}
+              showClear
+              placeholder="搜索昵称、评论或文章"
+              value={query}
+              onChange={(v) => {
+                Q(v);
+              }}
+            />
+            <ToolbarHint>点公开正文定位，点《标题》看原文。撤回或拒绝会隐藏下级回复。</ToolbarHint>
+          </div>
         )}
         list={listKey}
         api={api}

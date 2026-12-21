@@ -89,6 +89,7 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator(".workspace .post-summary").count(), 0);
     for (const width of [1320, 390]) {
       await p.setViewportSize({ width, height: 560 });
+      assert.equal(await p.locator("header .post-summary .semi-tag").first().evaluate(el => getComputedStyle(el).fontSize), "16px");
       const panel = p.locator(".workspace");
       const edges = await panel.evaluate((el) => {
         const style = getComputedStyle(el);
@@ -173,17 +174,6 @@ const { chromium } = require("playwright-core"),
       assert.equal(await button.evaluate((el) => el.offsetHeight), height);
     }
     await checkButton("新建文章");
-    await click("批量导入");
-    await p.getByLabel("选择 Markdown 文件").setInputFiles({
-      name: "sample.md", mimeType:"text/markdown", buffer:Buffer.from("# 导入示例\n\n正文\n<!-- next-post -->\n# 第二篇\n\n正文"),
-    });
-    await p.getByText("待导入 2 篇").waitFor();
-    await p.getByLabel("选择 Markdown 文件").setInputFiles({
-      name:"topics.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify({Board:["讨论话题"]})),
-    });
-    await p.getByText("匹配 0 篇文章，留言板 1 条").waitFor();
-    await p.getByText("确认追加并公开").waitFor();
-    await click("取消");
     await checkButton("批量删除");
     const batch = p.getByRole("button", { name: "批量删除", exact: true });
     assert.ok(await batch.isDisabled());
@@ -191,7 +181,7 @@ const { chromium } = require("playwright-core"),
       const {x, y, right} = child.getBoundingClientRect();
       return {x, y, right, text:child.textContent};
     }));
-    assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量导入", "批量删除", "批量发布", "批量转为草稿", ""]);
+    assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量删除", "批量发布", "批量转为草稿", ""]);
     for (let i = 1; i < layout.length; i++) {
       assert.equal(layout[i].y, layout[0].y);
       assert.equal(layout[i].x - layout[i-1].right, 12);
@@ -929,6 +919,25 @@ const { chromium } = require("playwright-core"),
     };
     for (const [route, expected] of Object.entries(layouts)) {
       await p.locator(".route-" + route).click();
+      if (["categories", "tags", "media", "comments", "guestbook", "links"].includes(route)) {
+        await p.setViewportSize({ width: 1440, height: 900 });
+        const hint = p.locator(".toolbar-hint > span");
+        await hint.waitFor();
+        assert.ok(await hint.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          const first = el.parentElement.parentElement.firstElementChild.getBoundingClientRect();
+          return box.top >= first.top && box.bottom <= first.bottom &&
+            box.right <= el.parentElement.getBoundingClientRect().right + 1;
+        }), route);
+        if (route === "guestbook") {
+          await p.setViewportSize({ width: 390, height: 844 });
+          await p.getByRole("button", { name: "操作提示" }).click();
+          await p.locator(".semi-modal").getByText(/撤回或拒绝/).waitFor();
+          await p.keyboard.press("Escape");
+          await p.locator(".semi-modal").waitFor({ state: "hidden" });
+        }
+        await p.setViewportSize({ width: 1320, height: 900 });
+      }
       if (route === "media") {
         await p.locator(".media-card").nth(12).waitFor();
         await p.locator(".media-check").first().click();
