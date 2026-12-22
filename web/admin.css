@@ -727,7 +727,14 @@ body .semi-modal-body {
 .table-scroll .semi-table-thead {
   position: sticky;
   top: 0;
+  z-index: 2;
+}
+.data-table .table-scroll :is(th, td).actions-column {
+  position: sticky;
+  right: 0;
   z-index: 1;
+  background-color: var(--semi-color-bg-1);
+  box-shadow: -1px 0 var(--semi-color-border);
 }
 .data-table .semi-table {
   table-layout: fixed;

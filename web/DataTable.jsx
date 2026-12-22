@@ -162,6 +162,7 @@ export function actions(width, render) {
   return {
     title: "操作",
     key: "actions",
+    className: "actions-column",
     width,
     render: (_, row) => <div className="row-actions">{render(row)}</div>,
   };

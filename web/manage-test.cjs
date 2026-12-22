@@ -664,6 +664,27 @@ const { chromium } = require("playwright-core"),
         await p.setViewportSize({ width, height: 900 });
         const cells = p.locator(".data-table tbody tr[data-row-key] td:last-child");
         await cells.first().waitFor();
+          await cells.first().evaluate((cell, narrow) => {
+            const scroller = cell.closest(".table-scroll");
+            const header = scroller.querySelector("thead th:last-child");
+            const button = cell.querySelector("button");
+            const max = scroller.scrollWidth - scroller.clientWidth;
+            if (narrow && !max) throw Error("窄屏表格未产生横向滚动");
+            const edge = scroller.getBoundingClientRect().left + scroller.clientWidth;
+            scroller.scrollLeft = 0;
+            const start = button.getBoundingClientRect().left;
+            const first = cell.parentElement.firstElementChild;
+            const left = first.getBoundingClientRect().left;
+            for (const x of [max / 2, max, 0]) {
+              scroller.scrollLeft = x;
+              if (Math.abs(first.getBoundingClientRect().left - left + x) > 1 ||
+                  Math.abs(header.getBoundingClientRect().right - edge) > 1 ||
+                  Math.abs(cell.getBoundingClientRect().right - edge) > 1 ||
+                  Math.abs(button.getBoundingClientRect().left - start) > 1) {
+                throw Error("横向滚动时操作列未固定在右侧");
+              }
+            }
+          }, width === 390);
         assert.ok(await cells.evaluateAll(items => items.every(cell => {
           const buttons = [...cell.querySelectorAll("button")];
           return buttons.length && buttons.every(button => {
