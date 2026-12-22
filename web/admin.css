@@ -734,6 +734,8 @@ body .semi-modal-body {
   right: 0;
   z-index: 1;
   background-color: var(--semi-color-bg-1);
+}
+.data-table .table-scroll td.actions-column {
   box-shadow: -1px 0 var(--semi-color-border);
 }
 .data-table .semi-table {

@@ -667,6 +667,10 @@ const { chromium } = require("playwright-core"),
           await cells.first().evaluate((cell, narrow) => {
             const scroller = cell.closest(".table-scroll");
             const header = scroller.querySelector("thead th:last-child");
+            if (getComputedStyle(header).boxShadow !== "none" ||
+                getComputedStyle(cell).boxShadow === "none") {
+              throw Error("操作列竖线应仅显示在数据行");
+            }
             const button = cell.querySelector("button");
             const max = scroller.scrollWidth - scroller.clientWidth;
             if (narrow && !max) throw Error("窄屏表格未产生横向滚动");
