@@ -925,13 +925,22 @@ const { chromium } = require("playwright-core"),
         await hint.waitFor();
         assert.ok(await hint.evaluate(el => {
           const box = el.getBoundingClientRect();
-          const first = el.parentElement.parentElement.firstElementChild.getBoundingClientRect();
+          const toolbar = el.parentElement.parentElement;
+          const first = toolbar.firstElementChild.getBoundingClientRect();
           return box.top >= first.top && box.bottom <= first.bottom &&
-            box.right <= el.parentElement.getBoundingClientRect().right + 1;
+            Math.abs(box.right - toolbar.getBoundingClientRect().right) <= 1;
         }), route);
         if (route === "guestbook") {
           await p.setViewportSize({ width: 390, height: 844 });
-          await p.getByRole("button", { name: "操作提示" }).click();
+          const info = p.getByRole("button", { name: "操作提示" });
+          assert.ok(await info.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            const toolbar = el.parentElement.parentElement;
+            const search = toolbar.querySelector("input").getBoundingClientRect();
+            return Math.abs(box.right - toolbar.getBoundingClientRect().right) <= 1 &&
+              search.top >= box.top && search.bottom <= box.bottom;
+          }));
+          await info.click();
           await p.locator(".semi-modal").getByText(/撤回或拒绝/).waitFor();
           await p.keyboard.press("Escape");
           await p.locator(".semi-modal").waitFor({ state: "hidden" });
@@ -944,6 +953,8 @@ const { chromium } = require("playwright-core"),
         await p.getByText("批量删除（1）").waitFor();
         await click("全选本页");
         await p.getByText("批量删除（13）").waitFor();
+        assert.ok(await p.locator(".toolbar-hint > span").evaluate(el =>
+          Math.abs(el.getBoundingClientRect().right - el.parentElement.parentElement.getBoundingClientRect().right) <= 1));
         await click("全选本页");
         assert.ok(await batch.isDisabled());
         assert.equal(await p.getByText("复制链接", {exact:true}).count(), 13);

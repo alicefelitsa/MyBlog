@@ -1,6 +1,9 @@
 .toolbar-hint {
   container-type: inline-size;
   flex: 1 0 32px;
+  display: flex;
+  justify-content: flex-end;
+  text-align: right;
   color: var(--semi-color-text-2);
   font-size: 13px;
   white-space: nowrap;
