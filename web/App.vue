@@ -28,9 +28,9 @@ import Discussion from "./Discussion.vue";
 import Hero from "./Hero.vue";
 import Cover from "./Cover.vue";
 import Art from "./Art.vue";
-const path = location.pathname,
-  home = path === "/",
-  archive = path === "/archive",
+const path = ref(location.pathname),
+  home = computed(() => path.value === "/"),
+  archive = computed(() => path.value === "/archive"),
   site = ref({}),
   posts = ref([]),
   filters = ref(new URLSearchParams(location.search)),
@@ -94,7 +94,7 @@ const visible = computed(() =>
   ),
 );
 const pageSize = computed(() =>
-  archive ? Number(site.value.archivePageSize) || 30 : Number(site.value.homePageSize) || 12,
+  archive.value ? Number(site.value.archivePageSize) || 30 : Number(site.value.homePageSize) || 12,
 );
 const listStart = ref(null);
 const totalPages = computed(() => Math.max(1, Math.ceil(visible.value.length / pageSize.value)));
@@ -166,12 +166,8 @@ function showList(n, category = cat.value, label = tag.value) {
   readLocation();
   focusList();
 }
-if (home || archive) {
-  onMounted(() => window.addEventListener("popstate", readLocation));
-  onUnmounted(() => window.removeEventListener("popstate", readLocation));
-}
 const article = computed(() =>
-  posts.value.find((p) => "/post/" + p.ID === path),
+  posts.value.find((p) => "/post/" + p.ID === path.value),
 );
 const time = (p) => Math.ceil(p.Body.length / 350) + " 分钟";
 function toggle() {
@@ -184,52 +180,102 @@ async function search() {
   await nextTick();
   dialog.value.showModal();
 }
-onMounted(async () => {
+let navigation = 0;
+let postsLoaded = false;
+let visit = 0;
+
+async function getData(name) {
+  const response = await fetch("/api/" + name);
+  if (!response.ok) throw Error();
+  return response.json();
+}
+
+async function recordVisit(target) {
+  const id = ++visit;
+  activity.value = null;
+  if (!article.value && !nav.value.some(([url]) => url === target)) return;
   try {
-    [site.value, posts.value, social.value, friends.value] = await Promise.all(
-      ["site", "posts", "social", ...(path === "/links" ? ["links"] : [])].map(
-        async (k) => k === "posts" && path === "/search" ? [] : (await fetch("/api/" + k)).json(),
-      ),
-    );
-    document.title =
-      (article.value?.Title || (path === "/search" && "搜索文章") ||
-        nav.value.find((n) => n[0] === path)?.[1] ||
-        "文章") +
-      " · " +
-      site.value.title;
-    const meta = document.createElement("meta");
-    meta.name = "description";
-    meta.content = site.value.description || site.value.bio;
-    document.head.append(meta);
-    if (home || archive) readLocation();
-    ready.value = true;
-    if (home && (location.hash === "#articles" || cat.value !== "全部" || tag.value || page.value > 1))
-      focusList();
-    if (article.value || nav.value.some(([url]) => url === path)) {
-      fetch("/api/visit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path }),
-      })
-        .then((r) => {
-          if (!r.ok) throw Error();
-          return r.json();
-        })
-        .then((data) => {
-          activity.value = data;
-        })
-        .catch(() => (activity.value = false));
-    }
+    const response = await fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: target }),
+    });
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (id === visit) activity.value = data;
   } catch {
+    if (id === visit) activity.value = false;
+  }
+}
+
+async function openPage(target, push = false) {
+  const id = ++navigation;
+  menu.value = false;
+  try {
+    // Keep the current page mounted until the destination can render.
+    const [settings, interaction, articles, links] = await Promise.all([
+      ready.value ? site.value : getData("site"),
+      ready.value ? social.value : getData("social"),
+      !postsLoaded && target !== "/search" ? getData("posts") : null,
+      target === "/links" ? getData("links") : [],
+    ]);
+    if (id !== navigation) return;
+    if (push && location.href !== new URL(target, location.href).href)
+      history.pushState(null, "", target);
+    site.value = settings;
+    social.value = interaction;
+    if (articles) {
+      posts.value = articles;
+      postsLoaded = true;
+    }
+    friends.value = links;
+    path.value = target;
+    if (home.value || archive.value) readLocation();
+    const title = article.value?.Title || (target === "/search" && "搜索文章") ||
+      nav.value.find(([url]) => url === target)?.[1] || "文章";
+    document.title = title + " · " + site.value.title;
+    if (!ready.value) {
+      const meta = document.createElement("meta");
+      meta.name = "description";
+      meta.content = site.value.description || site.value.bio;
+      document.head.append(meta);
+    }
+    error.value = false;
+    ready.value = true;
+    recordVisit(target);
+    if (push) nextTick(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    else if (home.value && (location.hash === "#articles" || cat.value !== "全部" || tag.value || page.value > 1))
+      focusList();
+  } catch {
+    if (id !== navigation) return;
+    if (push) history.pushState(null, "", target);
+    path.value = target;
     error.value = true;
   }
+}
+
+function navigate(event) {
+  if (!ready.value || event.button !== 0 || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || event.defaultPrevented) return;
+  event.preventDefault();
+  openPage(event.currentTarget.pathname, true);
+}
+function restorePage() {
+  if (!ready.value || location.pathname !== path.value || error.value) return openPage(location.pathname);
+  navigation++;
+  if (home.value || archive.value) readLocation();
+}
+onMounted(() => {
+  window.addEventListener("popstate", restorePage);
+  openPage(location.pathname);
 });
+onUnmounted(() => window.removeEventListener("popstate", restorePage));
 </script>
 <template>
   <div class="page" :class="{ dark }">
     <Art />
-    <header>
-      <a class="brand" href="/"
+    <header v-if="ready || error">
+      <a class="brand" href="/" @click="navigate"
         ><svg viewBox="-51 -51 102 102"><use href="#logo" /></svg
         >{{ site.title }}</a
       >
@@ -237,7 +283,9 @@ onMounted(async () => {
         <a
           v-for="[url, label] in nav"
           :class="{ active: path === url }"
+          :key="url"
           :href="url"
+          @click="navigate"
           >{{ label }}</a
         >
       </nav>
@@ -465,7 +513,8 @@ onMounted(async () => {
         <h2 v-else>文章不存在</h2>
       </article>
     </main>
-    <footer>
+    <main v-else role="status">正在加载…</main>
+    <footer v-if="ready || error">
       <div class="footer-info">
         <span>© {{ new Date().getFullYear() }} {{ site.footer || site.title }}</span>
         <a v-if="site.icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{{ site.icp }}</a>

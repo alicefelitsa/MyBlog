@@ -1,6 +1,9 @@
 * {
   box-sizing: border-box;
 }
+html:has(.page) {
+  scrollbar-gutter: stable;
+}
 .page {
   --section-space: clamp(24px, 3vw, 32px);
   --ink: #231f22;

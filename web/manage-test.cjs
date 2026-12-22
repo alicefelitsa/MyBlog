@@ -761,6 +761,40 @@ const { chromium } = require("playwright-core"),
     );
     const visitor = await b.newPage();
     visitor.setDefaultTimeout(4000);
+    await visitor.goto(url + "/");
+    const nav = visitor.locator("header nav");
+    await visitor.locator(".hero").waitFor();
+    const header = await visitor.locator("header").elementHandle();
+    const labels = await nav.locator("a").allTextContents();
+    assert.deepEqual(labels, ["首页", "全部文章", "友链", "留言板", "关于我"]);
+    const checkHeader = async () => {
+      assert.ok(await header.evaluate(el => el === document.querySelector("header")));
+      assert.deepEqual(await nav.locator("a").allTextContents(), labels);
+      assert.ok(await visitor.locator(".brand").innerText());
+    };
+    await nav.getByText("全部文章").click();
+    await visitor.locator(".archive .item").first().waitFor();
+    await checkHeader();
+    const pending = new Promise(resolve =>
+      visitor.route("**/api/links", route => { resolve(route); }, { times: 1 }));
+    await nav.getByText("友链").click();
+    const request = await pending;
+    await checkHeader();
+    assert.ok(await visitor.locator(".archive").isVisible());
+    await request.continue();
+    await visitor.locator(".friends a").waitFor();
+    await visitor.goBack();
+    await visitor.locator(".archive").waitFor();
+    await visitor.goForward();
+    await visitor.locator(".friends a").waitFor();
+    await checkHeader();
+    await visitor.setViewportSize({width:390,height:844});
+    await visitor.getByRole("button", {name:"菜单"}).click();
+    await nav.getByText("关于我").click();
+    await visitor.locator(".profile").waitFor();
+    await checkHeader();
+    assert.ok(await nav.isHidden());
+    await visitor.setViewportSize({width:1280,height:720});
     await visitor.route("**/api/posts", async route => {
       const posts = await (await route.fetch()).json();
       const extra = Array.from({ length: 40 }, (_, i) => ({
