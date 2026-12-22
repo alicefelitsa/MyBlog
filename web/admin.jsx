@@ -761,7 +761,7 @@ function Terms({ terms, posts, api, load, kind }) {
               ).length,
           },
           actions(108, (t) => (
-            <Button onClick={() => openEditor(t)}>重命名</Button>
+            <Button onClick={() => openEditor(t)}>改名</Button>
           )),
         ]}
       />

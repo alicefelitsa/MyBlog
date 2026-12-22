@@ -736,6 +736,16 @@ body .semi-modal-body {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+.row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.row-actions > button {
+  flex: none;
+  white-space: nowrap;
+}
 .workspace .semi-card-body:has(> .data-table > .table-pages) {
   padding-bottom: var(--block-space);
 }

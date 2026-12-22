@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Table, Pagination, Space, Card, Typography, Button, Modal, Toast, Checkbox } from "@douyinfe/semi-ui";
+import { Table, Pagination, Card, Typography, Button, Modal, Toast, Checkbox } from "@douyinfe/semi-ui";
 
 const sizes = [10, 15, 20, 30, 50, 100];
 const warnings = {
@@ -158,16 +158,12 @@ export function DataTable({
   );
 }
 
-export function actions(width, render, { wrap = true } = {}) {
+export function actions(width, render) {
   return {
     title: "操作",
     key: "actions",
     width,
-    render: (_, row) => (
-      <Space wrap={wrap} spacing={8}>
-        {render(row)}
-      </Space>
-    ),
+    render: (_, row) => <div className="row-actions">{render(row)}</div>,
   };
 }
 export function Metric({ label, value, children }) {

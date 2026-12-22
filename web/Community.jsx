@@ -347,7 +347,7 @@ export function Moderation({ api, board, posts }) {
                 <Button title="撤回重审" onClick={() => change(c, "pending")}>撤回</Button>
               )}
             </>
-          ), { wrap: false }),
+          )),
         ]}
       />
       {replyTo && (

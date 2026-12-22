@@ -196,7 +196,7 @@ const { chromium } = require("playwright-core"),
     const category = p.getByPlaceholder("分类名称");
     await category.fill("临时分类");
     await click("确认添加");
-    await p.locator("tr").filter({hasText:"临时分类"}).getByText("重命名").click();
+    await p.locator("tr").filter({hasText:"临时分类"}).getByText("改名").click();
     assert.equal(await category.inputValue(), "临时分类");
     await category.fill("新分类");
     await category.press("Enter");
@@ -659,12 +659,36 @@ const { chromium } = require("playwright-core"),
       );
       await tool(theme);
     }
+    async function checkRowActions(route) {
+      for (const width of [390, 1320]) {
+        await p.setViewportSize({ width, height: 900 });
+        const cells = p.locator(".data-table tbody tr[data-row-key] td:last-child");
+        await cells.first().waitFor();
+        assert.ok(await cells.evaluateAll(items => items.every(cell => {
+          const buttons = [...cell.querySelectorAll("button")];
+          return buttons.length && buttons.every(button => {
+            const rect = button.getBoundingClientRect();
+            return /^\p{Script=Han}{2}$/u.test(button.innerText.trim()) &&
+              rect.top === buttons[0].getBoundingClientRect().top &&
+              rect.right <= cell.getBoundingClientRect().right + 1 &&
+              getComputedStyle(button).whiteSpace === "nowrap";
+          });
+        })), route + " " + width);
+      }
+    }
     const commentStatus = p.locator(".semi-select:not(.table-pages *)").last();
     await commentStatus.getByText("全部 · 1", { exact: true }).waitFor();
+    const moderationActions = p.locator("tbody tr[data-row-key] td:last-child button");
+    assert.deepEqual(await moderationActions.allTextContents(), ["通过", "拒绝"]);
+    await checkRowActions("comments");
+    await click("拒绝");
+    await p.locator("tbody").getByText("已拒绝", { exact: true }).waitFor();
+    assert.deepEqual(await moderationActions.allTextContents(), ["通过", "撤回"]);
+    await checkRowActions("comments");
     await click("通过");
     await p.locator("tbody").getByText("已通过", { exact: true }).waitFor();
-    const moderationActions = p.locator("tbody tr[data-row-key] td:last-child button");
     assert.deepEqual(await moderationActions.allTextContents(), ["回复", "拒绝", "撤回"]);
+    await checkRowActions("comments");
     assert.equal(await moderationActions.evaluateAll(buttons =>
       new Set(buttons.map(button => button.getBoundingClientRect().top)).size
     ), 1);
@@ -766,6 +790,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("以博主身份回复").fill("谢谢来访！");
     await click("发布回复");
     await p.locator("tbody tr[data-row-key]").nth(1).waitFor();
+    await checkRowActions("guestbook");
     await visitor.reload();
     await visitor.locator(".nested em").waitFor();
     await visitor.screenshot({ path: "guestbook.png", fullPage: true });
@@ -812,7 +837,6 @@ const { chromium } = require("playwright-core"),
       await (await p.request.get(url + "/api/links")).json(),
       [],
     );
-    await api("links/" + link.ID, "DELETE");
     await p.goto(url + "/about");
     await p.locator(".profile img").waitFor();
     assert.equal(await p.locator(".about-content strong").innerText(), "我的简介");
@@ -970,12 +994,16 @@ const { chromium } = require("playwright-core"),
         expected,
       );
       assert.equal(await p.locator("tbody").getByText("删除", { exact: true }).count(), 0);
+      if (["posts", "categories", "tags", "links"].includes(route)) {
+        await checkRowActions(route);
+      }
       if (!["social", "stats"].includes(route)) {
         await batch.waitFor();
         const ids = await p.locator("tbody tr[data-row-key]").evaluateAll(rows => rows.map(r => Number(r.dataset.rowKey)));
         assert.deepEqual(ids, [...ids].sort((a,b) => b-a));
       }
     }
+    await api("links/" + link.ID, "DELETE");
     for (let i = 0; i < 27; i++)
       await api("posts", "POST", {
         Title: "分页 " + i,
