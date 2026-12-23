@@ -108,9 +108,6 @@ const { chromium } = require("playwright-core"),
       const scroll = p.locator(".table-scroll");
       const head = await scroll.locator("thead").boundingBox();
       assert.equal(head.y, (await scroll.boundingBox()).y, "表头必须紧贴滚动区域顶部");
-      assert.ok(await scroll.locator("thead th").evaluateAll(cells =>
-        cells.every(cell => getComputedStyle(cell).borderTopWidth === "1px")
-      ));
       await scroll.hover();
       await p.mouse.wheel(0, 700);
       await p.waitForFunction(
@@ -750,10 +747,10 @@ const { chromium } = require("playwright-core"),
           await cells.first().evaluate((cell, narrow) => {
             const scroller = cell.closest(".table-scroll");
             const header = scroller.querySelector("thead th:last-child");
-            if (!cell.closest(".semi-table-bordered") ||
-                getComputedStyle(cell).borderRightWidth !== "1px" ||
-                getComputedStyle(scroller.querySelector(".semi-table-container")).borderLeftWidth !== "1px") {
-              throw Error("表格应启用官方外边框与列边框");
+            if (cell.closest(".semi-table-bordered") ||
+                getComputedStyle(cell).borderRightWidth !== "0px" ||
+                getComputedStyle(scroller.querySelector(".semi-table-container")).borderLeftWidth !== "0px") {
+              throw Error("表格不应显示外边框与列边框");
             }
             if (getComputedStyle(header.previousElementSibling).borderRightWidth !== "0px" ||
                 getComputedStyle(header).boxShadow !== "none" ||
@@ -836,8 +833,14 @@ const { chromium } = require("playwright-core"),
     assert.equal((await api("comments")).length, 0);
     await p.goto(url + "/admin");
     await click("友情链接");
+    async function checkModalButtons() {
+      const buttons = p.locator(".semi-modal-footer button");
+      await buttons.first().waitFor();
+      assert.deepEqual(await buttons.evaluateAll(items => items.map(b => b.offsetHeight)), [32, 32]);
+    }
     await click("新增友链");
     await checkInputs(".semi-modal");
+    await checkModalButtons();
     await p.getByPlaceholder("站点名称").fill("测试朋友");
     await p.getByPlaceholder("网站地址").fill("https://example.org/");
     await click("保存友链");
@@ -945,6 +948,7 @@ const { chromium } = require("playwright-core"),
     await located.close();
     await click("回复");
     await checkArea("以博主身份回复", 5);
+    await checkModalButtons();
     await p.getByPlaceholder("以博主身份回复").fill("谢谢来访！");
     await click("发布回复");
     await p.locator("tbody tr[data-row-key]").nth(1).waitFor();
@@ -1266,6 +1270,7 @@ const { chromium } = require("playwright-core"),
     await tool("管理员菜单");
     await click("修改密码");
     await checkInputs(".semi-modal");
+    await checkModalButtons();
     const next = process.env.BLOG_PASS + "x";
     await p.getByPlaceholder("当前密码").fill("wrong");
     await p.getByPlaceholder("新密码", { exact: true }).fill(next);

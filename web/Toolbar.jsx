@@ -73,8 +73,6 @@ function Password({ api, account, logout, close }) {
       onCancel={() => !busy && close()}
       onOk={submit}
       confirmLoading={busy}
-      okButtonProps={{ size: "large" }}
-      cancelButtonProps={{ size: "large" }}
       okText="确认修改"
     >
       <form

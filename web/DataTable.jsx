@@ -124,7 +124,6 @@ export function DataTable({
             </div>
           ) : <Typography.Text type="secondary">{empty}</Typography.Text>
         ) : <Table
-          bordered
           rowKey="ID"
           rowSelection={api ? { selectedRowKeys: checked, onChange: select } : undefined}
           style={{ minWidth: width + (api ? 48 + 72 : 0) }}

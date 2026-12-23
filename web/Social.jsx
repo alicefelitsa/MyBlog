@@ -221,8 +221,6 @@ export function Friends({ api }) {
           width="min(540px,94vw)"
           onCancel={() => E(null)}
           onOk={save}
-          okButtonProps={{ size: "large" }}
-          cancelButtonProps={{ size: "large" }}
           okText="保存友链"
         >
           <div className="stack editor">

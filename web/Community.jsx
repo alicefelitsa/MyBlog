@@ -142,11 +142,6 @@ export function Dashboard({ api, moderate }) {
               ]}
             />
           </Card>
-          <small>
-            每次前台页面加载计一次浏览，文章页同时计一次阅读。访客按所选时段内的浏览器
-            Cookie
-            去重。新增点赞仅含尚未取消的点赞，收到评论及留言包含未删除的访客留言和评论，不含博主回复。
-          </small>
         </>
       )}
     </div>
@@ -365,8 +360,7 @@ export function Moderation({ api, board, posts }) {
           onCancel={() => R(null)}
           onOk={reply}
           okText="发布回复"
-          okButtonProps={{ size: "large", disabled: !body.trim() }}
-          cancelButtonProps={{ size: "large" }}
+          okButtonProps={{ disabled: !body.trim() }}
         >
           <p><MessageText titles={titles} text={replyTo.Body} post={replyTo.Post} /></p>
           <TextArea

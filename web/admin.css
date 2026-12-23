@@ -724,28 +724,17 @@ body .semi-modal-body {
 .table-scroll .semi-table-body {
   overflow: visible;
 }
-/* Keep the top border on the sticky header so rows cannot show above it. */
-.table-scroll .semi-table-bordered > .semi-table-container {
-  border-top: 0;
-}
 .table-scroll .semi-table-thead {
   position: sticky;
   top: 0;
   background-color: var(--semi-color-bg-1);
   z-index: 2;
 }
-.table-scroll .semi-table-bordered .semi-table-thead th {
-  border-top: 1px solid var(--semi-color-border);
-}
 .data-table .table-scroll :is(th, td).actions-column {
   position: sticky;
   right: 0;
   z-index: 1;
   background-color: var(--semi-color-bg-1);
-}
-/* Semi draws the divider on the preceding header cell. */
-.data-table .table-scroll .semi-table-thead th.semi-table-row-head:has(+ th.actions-column) {
-  border-right: 0;
 }
 .data-table .table-scroll td.actions-column {
   box-shadow: -1px 0 var(--semi-color-border);
