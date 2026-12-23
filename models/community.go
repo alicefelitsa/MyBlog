@@ -118,22 +118,25 @@ type Stats struct {
 	Top                                     []Ranking
 }
 
-func Dashboard(db *sql.DB, days int) (s Stats, e error) {
-	start := today().AddDate(0, 0, 1-days)
-	since := start.Format(time.DateOnly)
+func Dashboard(db *sql.DB, days, offset int) (s Stats, e error) {
+	now := today()
+	end := time.Date(now.Year(), now.Month(), now.Day()+1-offset, 0, 0, 0, 0, zone)
+	start := end.AddDate(0, 0, -days)
+	since, until := start.Format(time.DateOnly), end.Format(time.DateOnly)
 	tx, e := db.Begin()
 	if e != nil {
 		return
 	}
 	defer tx.Rollback()
 	e = tx.QueryRow(`select coalesce(sum(hits),0),count(distinct visitor),coalesce(sum(case when page>0 then hits else 0 end),0),
- (select count(*) from likes where day>=?),
- (select count(*) from comments where author=0 and created>=?),
- (select count(*) from comments where status='pending') from traffic where day>=?`, since, time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, zone).Unix(), since).Scan(&s.PV, &s.UV, &s.Reads, &s.Likes, &s.Comments, &s.Pending)
+ (select count(*) from likes where day>=? and day<?),
+ (select count(*) from comments where author=0 and created>=? and created<?),
+ (select count(*) from comments where status='pending') from traffic where day>=? and day<?`,
+		since, until, start.Unix(), end.Unix(), since, until).Scan(&s.PV, &s.UV, &s.Reads, &s.Likes, &s.Comments, &s.Pending)
 	if e != nil {
 		return
 	}
-	rows, e := tx.Query("select day,sum(hits),count(distinct visitor),sum(case when page>0 then hits else 0 end) from traffic where day>=? group by day", since)
+	rows, e := tx.Query("select day,sum(hits),count(distinct visitor),sum(case when page>0 then hits else 0 end) from traffic where day>=? and day<? group by day", since, until)
 	if e != nil {
 		return
 	}
@@ -155,7 +158,7 @@ func Dashboard(db *sql.DB, days int) (s Stats, e error) {
 		p.Day = day
 		s.Trend = append(s.Trend, p)
 	}
-	top, e := tx.Query("select title,sum(hits) from traffic join posts on page=posts.id where day>=? group by page order by sum(hits) desc,page desc limit 10", since)
+	top, e := tx.Query("select title,sum(hits) from traffic join posts on page=posts.id where day>=? and day<? group by page order by sum(hits) desc,page desc limit 10", since, until)
 	if e != nil {
 		return
 	}

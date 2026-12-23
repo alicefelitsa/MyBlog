@@ -36,34 +36,41 @@ function MessageText({ text, post, href, titles }) {
 }
 const TrafficChart = React.lazy(() => import("./TrafficChart.jsx"));
 const metrics = { PV: "浏览量", UV: "独立访客", Reads: "文章阅读" };
+const periods = [
+  { label: "今日", days: 1, offset: 0 },
+  { label: "昨日", days: 1, offset: 1 },
+  { label: "近 7 天", days: 7, offset: 0 },
+  { label: "近 30 天", days: 30, offset: 0 },
+];
 export function Dashboard({ api, moderate }) {
-  const [days, D] = useState(7),
+  const [period, setPeriod] = useState(periods[2]),
     [stats, S] = useState(null),
     [metric, M] = useState("PV"),
     [refresh, R] = useState(0);
   useEffect(() => {
     let live = true;
     S(null);
-    api("admin/stats?days=" + days).then((v) => {
+    api(`admin/stats?days=${period.days}&offset=${period.offset}`).then((v) => {
       if (live) S(v || false);
     });
     return () => {
       live = false;
     };
-  }, [days, refresh]);
+  }, [period, refresh]);
   return (
     <div className="stack">
       <div className="flex">
-        {[7, 30].map((n) => (
+        {periods.map((item) => (
           <Button
-            key={n}
-            theme={days === n ? "solid" : "light"}
-            onClick={() => D(n)}
+            key={item.label}
+            aria-pressed={period === item}
+            theme={period === item ? "solid" : "light"}
+            onClick={() => setPeriod(item)}
           >
-            近 {n} 天
+            {item.label}
           </Button>
         ))}
-        <small>含今天 · 北京时间</small>
+        <small>{period.days === 1 ? stats?.Trend?.[0]?.Day || period.label : "含今天"} · 北京时间</small>
         <Button onClick={() => R(refresh + 1)}>
           刷新
         </Button>
@@ -107,7 +114,7 @@ export function Dashboard({ api, moderate }) {
               ))}
             </div>
             <React.Suspense fallback={<Spin />}>
-              <TrafficChart trend={stats.Trend} metric={metric} label={metrics[metric]} />
+              <TrafficChart trend={stats.Trend} metric={metric} label={metrics[metric]} period={period.label} />
             </React.Suspense>
           </Card>
           <Card title="热门文章">

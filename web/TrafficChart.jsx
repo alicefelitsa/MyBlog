@@ -4,16 +4,17 @@ import { initVChartSemiTheme } from "@visactor/vchart-semi-theme";
 
 initVChartSemiTheme({ isWatchingMode: true });
 
-export default function TrafficChart({ trend, metric, label }) {
+export default function TrafficChart({ trend, metric, label, period }) {
   const values = trend.map(day => ({
     日期: day.Day.slice(5).replace("-", "/"),
     [label]: day[metric],
   }));
   return (
-    <div className="traffic-chart" role="img" aria-label={label + " · 近 " + values.length + " 天"}>
+    <div className="traffic-chart" role="img" aria-label={label + " · " + period}>
       <BarChart
         height={264}
         width="100%"
+        barMaxWidth={120}
         data={{ id: "traffic", values }}
         xField="日期"
         yField={label}

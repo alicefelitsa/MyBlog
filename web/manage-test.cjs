@@ -678,6 +678,15 @@ const { chromium } = require("playwright-core"),
     await click("访问统计");
     await p.locator(".traffic-chart canvas").waitFor();
     await p.screenshot({ path: "dashboard.png", fullPage: true });
+    for (const [label, offset] of [["今日", 0], ["昨日", 1]]) {
+      const result = p.waitForResponse(r => r.url().endsWith("admin/stats?days=1&offset=" + offset));
+      await click(label);
+      const day = await (await result).json();
+      assert.equal(day.Trend.length, 1);
+      assert.equal(day.Trend[0].Day, stats.Trend.at(-1 - offset).Day);
+      await p.locator(`.traffic-chart[aria-label="浏览量 · ${label}"] canvas`).waitFor();
+      await p.getByText(day.Trend[0].Day + " · 北京时间", { exact: true }).waitFor();
+    }
     await click("近 30 天");
     await p.locator('.traffic-chart[aria-label="浏览量 · 近 30 天"] canvas').waitFor();
     await p.getByRole("button", {name:"独立访客",exact:true}).click();
