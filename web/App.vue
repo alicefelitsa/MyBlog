@@ -185,8 +185,8 @@ function showList(n, category = cat.value, label = tag.value) {
 }
 const articleIndex = computed(() => posts.value.findIndex(p => "/post/" + p.ID === path.value));
 const article = computed(() => posts.value[articleIndex.value]);
-const previous = computed(() => posts.value[articleIndex.value - 1]);
-const next = computed(() => posts.value[articleIndex.value + 1]);
+const previous = computed(() => posts.value[articleIndex.value + 1]);
+const next = computed(() => posts.value[articleIndex.value - 1]);
 const related = computed(() => {
   const current = article.value;
   if (!current) return [];

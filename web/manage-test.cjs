@@ -711,6 +711,12 @@ const { chromium } = require("playwright-core"),
     const nextStory = neighbors.locator('[rel="next"]');
     const nextURL = await nextStory.getAttribute("href");
     const firstURL = p.url();
+    const chronological = (await (await p.request.get(url + "/api/posts")).json())
+      .sort((a, b) => a.Date.localeCompare(b.Date) || a.ID - b.ID);
+    const position = chronological.findIndex(item => "/post/" + item.ID === new URL(firstURL).pathname);
+    assert.ok(position > 0 && position < chronological.length - 1);
+    assert.equal(await neighbors.locator('[rel="prev"]').getAttribute("href"), "/post/" + chronological[position - 1].ID);
+    assert.equal(nextURL, "/post/" + chronological[position + 1].ID);
     await nextStory.click();
     await p.waitForURL(url + nextURL);
     assert.equal(await p.evaluate(() => scrollY), 0);
