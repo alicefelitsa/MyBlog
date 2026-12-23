@@ -455,7 +455,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
           </article>
         </div>
         <p v-if="!visible.length">暂时没有文章</p>
-        <Pagination :page="page" :pages="totalPages" label="文章分页" @change="showList($event)">共 {{ visible.length }} 篇 · </Pagination>
+        <Pagination expanded :page="page" :pages="totalPages" label="文章分页" @change="showList($event)">共 {{ visible.length }} 篇 · </Pagination>
       </template>
       <SearchPanel v-else-if="path === '/search'" :key="searchQuery" :results="results" @navigate="openPage($event, true)" />
       <section class="inner archive" v-else-if="archive">
@@ -483,7 +483,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
           <ArrowRight class="archive-arrow" />
         </div>
         <p v-if="!visible.length">暂时没有文章</p>
-        <Pagination :page="page" :pages="totalPages" label="文章分页" @change="showList($event)">共 {{ visible.length }} 篇 · </Pagination>
+        <Pagination expanded :page="page" :pages="totalPages" label="文章分页" @change="showList($event)">共 {{ visible.length }} 篇 · </Pagination>
       </section>
       <section class="inner" v-else-if="path === '/about'">
         <h1 class="profile">

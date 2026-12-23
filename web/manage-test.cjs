@@ -593,6 +593,15 @@ const { chromium } = require("playwright-core"),
     await p.goto(url);
     await p.locator(".post-pages").waitFor();
     assert.equal(await p.locator(".card").count(), 3);
+    const edges = p.locator(".post-pages .page-edge");
+    assert.equal(await edges.first().isDisabled(), true);
+    await edges.last().click();
+    assert.equal(await edges.last().isDisabled(), true);
+    await p.setViewportSize({width:390,height:844});
+    await edges.first().waitFor({state:"detached"});
+    await p.setViewportSize({width:1320,height:900});
+    await edges.first().click();
+    assert.equal(await edges.first().isDisabled(), true);
     await p.getByRole("button", {name:"下一页"}).click();
     assert.equal(await p.locator(".card").count(), 3);
     await p.locator(".tag-filters button").filter({ hasText: "测试标签改" }).click();

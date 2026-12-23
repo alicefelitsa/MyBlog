@@ -228,6 +228,7 @@ h2 svg {
   gap: clamp(4px, 1vw, 10px);
 }
 .post-pages button {
+  line-height: 1;
   width: clamp(34px, 10vw, 42px);
   aspect-ratio: 1;
   display: grid;
@@ -236,6 +237,13 @@ h2 svg {
   border-radius: 50%;
   background: var(--card);
   font-weight: bold;
+}
+.post-pages .page-edge {
+  width: 62px;
+  height: 42px;
+  aspect-ratio: auto;
+  border-radius: 21px;
+  font-size: 16px;
 }
 .post-pages button:disabled { cursor: default; opacity: .35; }
 .post-pages button:enabled:hover { box-shadow: 2px 2px var(--ink); }
