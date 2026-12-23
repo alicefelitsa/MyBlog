@@ -143,7 +143,13 @@ function listLink(key, value) {
   if (n > 1) params.set("page", String(n));
   return "/?" + params;
 }
+const sourceList = ref("");
+let sourcePosition = null;
+const searchQuery = ref("");
+const results = ref(null);
+const tagsExpanded = ref(false);
 const returnLink = computed(() => {
+  if (sourceList.value) return sourceList.value;
   const from = document.referrer && new URL(document.referrer);
   if (from && from.origin === location.origin && ["/search", "/archive"].includes(from.pathname))
     return from.pathname + from.search;
@@ -155,6 +161,11 @@ const returnLink = computed(() => {
 function focusList() {
   nextTick(() => listStart.value?.scrollIntoView({ block: "start" }));
 }
+function pushPage(url, from = "") {
+  const position = { top: window.scrollY, expanded: tagsExpanded.value };
+  history.replaceState({ ...history.state, ...position }, "");
+  history.pushState(from ? { from, position } : null, "", url);
+}
 function showList(n, category = cat.value, label = tag.value) {
   const url = new URL(location.href);
   for (const [key, value] of [["category", category === "全部" ? "" : category], ["tag", label], ["page", n > 1 ? n : ""]]) {
@@ -162,7 +173,8 @@ function showList(n, category = cat.value, label = tag.value) {
     else url.searchParams.delete(key);
   }
   if (url.href === location.href) return;
-  history.pushState(null, "", url);
+  navigation++;
+  pushPage(url);
   readLocation();
   focusList();
 }
@@ -183,6 +195,7 @@ async function search() {
 let navigation = 0;
 let postsLoaded = false;
 let visit = 0;
+let boardActivity = null;
 
 async function getData(name) {
   const response = await fetch("/api/" + name);
@@ -192,7 +205,7 @@ async function getData(name) {
 
 async function recordVisit(target) {
   const id = ++visit;
-  activity.value = null;
+  activity.value = target === "/guestbook" ? boardActivity : null;
   if (!article.value && !nav.value.some(([url]) => url === target)) return;
   try {
     const response = await fetch("/api/visit", {
@@ -202,26 +215,53 @@ async function recordVisit(target) {
     });
     if (!response.ok) throw Error();
     const data = await response.json();
-    if (id === visit) activity.value = data;
+    if (id !== visit) return;
+    if (target === "/guestbook") boardActivity = data;
+    if (article.value) {
+      article.value.Views = data.Views;
+      article.value.Likes = data.Likes;
+    }
+    activity.value = data;
   } catch {
     if (id === visit) activity.value = false;
   }
 }
 
-async function openPage(target, push = false) {
+async function openPage(url, push = false, position = null) {
+  const target = url.pathname;
+  const query = target === "/search" ? url.search : "";
+  const saved = push ? position : history.state;
   const id = ++navigation;
   menu.value = false;
   try {
     // Keep the current page mounted until the destination can render.
-    const [settings, interaction, articles, links] = await Promise.all([
+    const [settings, interaction, articles, links, hits] = await Promise.all([
       ready.value ? site.value : getData("site"),
       ready.value ? social.value : getData("social"),
       !postsLoaded && target !== "/search" ? getData("posts") : null,
       target === "/links" ? getData("links") : [],
+      query && url.searchParams.get("q")?.trim()
+        ? (!push && query === searchQuery.value && results.value) || getData("search" + query)
+        : null,
     ]);
     if (id !== navigation) return;
-    if (push && location.href !== new URL(target, location.href).href)
-      history.pushState(null, "", target);
+    if (dialog.value?.open) dialog.value.close();
+    if (hits && Number(url.searchParams.get("page") || 1) !== hits.Page)
+      url.searchParams.set("page", hits.Page);
+    if (push && location.href !== url.href) {
+      const from = target.startsWith("/post/") && ["/", "/archive", "/search", "/guestbook"].includes(path.value)
+        ? location.pathname + location.search + location.hash : "";
+      pushPage(url, from);
+    } else if (!push && location.href !== url.href) {
+      history.replaceState(saved, "", url);
+    }
+    sourceList.value = history.state?.from || "";
+    sourcePosition = history.state?.position;
+    tagsExpanded.value = saved?.expanded ?? false;
+    if (target === "/search") {
+      searchQuery.value = url.search;
+      results.value = hits;
+    }
     site.value = settings;
     social.value = interaction;
     if (articles) {
@@ -243,12 +283,15 @@ async function openPage(target, push = false) {
     error.value = false;
     ready.value = true;
     recordVisit(target);
-    if (push) nextTick(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    else if (home.value && (location.hash === "#articles" || cat.value !== "全部" || tag.value || page.value > 1))
+    await nextTick();
+    if (id !== navigation) return;
+    if (saved?.top != null) window.scrollTo({ top: saved.top, behavior: "instant" });
+    else if (home.value && (url.hash === "#articles" || cat.value !== "全部" || tag.value || page.value > 1))
       focusList();
+    else if (!url.hash) window.scrollTo({ top: 0, behavior: "instant" });
   } catch {
     if (id !== navigation) return;
-    if (push) history.pushState(null, "", target);
+    if (push && location.href !== url.href) pushPage(url);
     path.value = target;
     error.value = true;
   }
@@ -257,25 +300,38 @@ async function openPage(target, push = false) {
 function navigate(event) {
   if (!ready.value || event.button !== 0 || event.ctrlKey || event.metaKey ||
       event.shiftKey || event.altKey || event.defaultPrevented) return;
+  const link = event.target.closest("a[href]");
+  if (!link || link.target || link.hasAttribute("download") || link.getAttribute("href").startsWith("#")) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !/^\/(?:about|archive|links|guestbook|search|post\/\d+)?$/.test(url.pathname)) return;
+  if (url.hash && url.hash !== "#articles" && !link.matches(".back")) return;
   event.preventDefault();
-  openPage(event.currentTarget.pathname, true);
+  if (link.matches(".back") && sourceList.value) {
+    // A table-of-contents anchor can add an extra history entry within the article.
+    if (history.state?.from === sourceList.value) history.back();
+    else openPage(url, true, sourcePosition);
+    return;
+  }
+  openPage(url, true);
 }
 function restorePage() {
-  if (!ready.value || location.pathname !== path.value || error.value) return openPage(location.pathname);
+  if (!ready.value || location.pathname !== path.value || error.value ||
+      (path.value === "/search" && location.search !== searchQuery.value))
+    return openPage(new URL(location.href));
   navigation++;
   if (home.value || archive.value) readLocation();
 }
 onMounted(() => {
   window.addEventListener("popstate", restorePage);
-  openPage(location.pathname);
+  openPage(new URL(location.href));
 });
 onUnmounted(() => window.removeEventListener("popstate", restorePage));
 </script>
 <template>
-  <div class="page" :class="{ dark }">
+  <div class="page" :class="{ dark }" @click="navigate">
     <Art />
     <header v-if="ready || error">
-      <a class="brand" href="/" @click="navigate"
+      <a class="brand" href="/"
         ><svg viewBox="-51 -51 102 102"><use href="#logo" /></svg
         >{{ site.title }}</a
       >
@@ -285,7 +341,6 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
           :class="{ active: path === url }"
           :key="url"
           :href="url"
-          @click="navigate"
           >{{ label }}</a
         >
       </nav>
@@ -335,7 +390,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
           </h2>
           <CategoryFilters :categories="categories" :selected="cat" @select="showList(1, $event)" />
         </div>
-        <TagFilters :tags="tags" :styles="tagStyles" :selected="tag" @select="showList(1, cat, $event)" />
+        <TagFilters v-model:expanded="tagsExpanded" :tags="tags" :styles="tagStyles" :selected="tag" @select="showList(1, cat, $event)" />
         <div class="grid">
           <article
             v-for="p in cards"
@@ -390,7 +445,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
         <p v-if="!visible.length">暂时没有文章</p>
         <Pagination :page="page" :pages="totalPages" label="文章分页" @change="showList($event)">共 {{ visible.length }} 篇 · </Pagination>
       </template>
-      <SearchPanel v-else-if="path === '/search'" />
+      <SearchPanel v-else-if="path === '/search'" :key="searchQuery" :results="results" @navigate="openPage($event, true)" />
       <section class="inner archive" v-else-if="archive">
         <div class="archive-filters" ref="listStart">
           <div class="archive-heading">
@@ -398,7 +453,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
             <small>共 {{ visible.length }} 篇</small>
             <CategoryFilters :categories="categories" :selected="cat" @select="showList(1, $event)" />
           </div>
-          <TagFilters :tags="tags" :styles="tagStyles" :selected="tag" @select="showList(1, cat, $event)" />
+          <TagFilters v-model:expanded="tagsExpanded" :tags="tags" :styles="tagStyles" :selected="tag" @select="showList(1, cat, $event)" />
         </div>
         <div class="item" v-for="p in cards" :key="p.ID">
           <span class="archive-title">
@@ -479,7 +534,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
         此页面暂未开放。
       </section>
       <article v-else class="story">
-        <a class="back" :href="returnLink"><ArrowLeft :size="18" /> {{ returnLink.startsWith('/search') ? '返回搜索结果' : returnLink.startsWith('/archive') ? '返回全部文章' : '返回首页' }}</a>
+        <a class="back" :href="returnLink"><ArrowLeft :size="18" /> {{ returnLink.startsWith('/guestbook') ? '返回留言板' : returnLink.startsWith('/search') ? '返回搜索结果' : returnLink.startsWith('/archive') ? '返回全部文章' : '返回首页' }}</a>
         <template v-if="article">
           <div class="story-lead">
             <div>
@@ -524,7 +579,7 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
       <ArrowUp :size="22" />
     </button>
     <dialog ref="dialog" aria-label="快捷搜索" @close="searching = false" @click.self="dialog.close()">
-      <SearchPanel v-if="searching" quick @close="dialog.close()" />
+      <SearchPanel v-if="searching" quick @navigate="openPage($event, true)" @close="dialog.close()" />
     </dialog>
   </div>
 </template>

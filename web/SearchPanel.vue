@@ -2,15 +2,15 @@
 import { ref, computed, watch, h } from "vue";
 import { Search, X, ArrowRight, History } from "lucide-vue-next";
 import Pagination from "./Pagination.vue";
-const props = defineProps({ quick: Boolean });
-defineEmits(["close"]);
+const props = defineProps({ quick: Boolean, results: Object });
+const emit = defineEmits(["close", "navigate"]);
 const params = new URLSearchParams(location.search);
 const original = props.quick ? "" : (params.get("q") || "").trim();
 const input = ref(original);
 const keyword = computed(() => props.quick ? input.value.trim() : original);
 const category = props.quick ? 0 : Number(params.get("category")) || 0;
-const page = props.quick ? 1 : Number(params.get("page")) || 1;
-const data = ref(null), failed = ref(false);
+const quickResults = ref(null), failed = ref(false);
+const data = computed(() => props.quick ? quickResults.value : props.results);
 const recent = ref([]);
 const key = "blog.search.history";
 try {
@@ -30,30 +30,29 @@ function submit() {
   const term = input.value.trim();
   if (!term) return;
   save(term);
-  location.assign(url(term));
+  navigate(0, 1, term);
 }
-function navigate(id, n) {
-  location.assign(url(keyword.value, id, n));
+function navigate(id, n, term = keyword.value) {
+  emit("navigate", new URL(url(term, id, n), location.href));
 }
 watch(keyword, (term, _, cleanup) => {
-  data.value = null;
+  if (!props.quick) return;
+  quickResults.value = null;
   failed.value = false;
   if (!term) return;
   const controller = new AbortController();
   const timer = setTimeout(async () => {
     try {
-      const endpoint = "/api" + url(term, category, page) + (props.quick ? "&quick=1" : "");
+      const endpoint = "/api" + url(term) + "&quick=1";
       const response = await fetch(endpoint, { signal: controller.signal });
       if (!response.ok) throw Error();
       const result = await response.json();
       if (controller.signal.aborted) return;
-      data.value = result;
-      if (!props.quick && page !== result.Page)
-        history.replaceState(null, "", url(term, category, result.Page));
+      quickResults.value = result;
     } catch {
       if (!controller.signal.aborted) failed.value = true;
     }
-  }, props.quick ? 180 : 0);
+  }, 180);
   cleanup(() => { clearTimeout(timer); controller.abort(); });
 }, { immediate: true });
 

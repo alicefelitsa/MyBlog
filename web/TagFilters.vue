@@ -5,7 +5,7 @@ const props = defineProps({ tags: Array, styles: Map, selected: String });
 defineEmits(["select"]);
 
 const list = ref(null);
-const expanded = ref(false);
+const expanded = defineModel("expanded", { default: false });
 const foldedHeight = ref(0);
 const fullHeight = ref(0);
 
