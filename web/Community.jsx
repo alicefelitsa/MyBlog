@@ -43,7 +43,7 @@ const periods = [
   { label: "近 30 天", days: 30, offset: 0 },
 ];
 export function Dashboard({ api, moderate }) {
-  const [period, setPeriod] = useState(periods[2]),
+  const [period, setPeriod] = useState(periods[0]),
     [stats, S] = useState(null),
     [metric, M] = useState("PV"),
     [refresh, R] = useState(0);

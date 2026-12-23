@@ -676,8 +676,12 @@ const { chromium } = require("playwright-core"),
     await trip;
     await p.goto(url + "/admin");
     await click("访问统计");
-    await p.locator(".traffic-chart canvas").waitFor();
+    const todayChart = p.locator('.traffic-chart[aria-label="浏览量 · 今日"] canvas');
+    await todayChart.waitFor();
+    await p.getByRole("button", { name: "今日", exact: true, pressed: true }).waitFor();
     await p.screenshot({ path: "dashboard.png", fullPage: true });
+    await click("近 7 天");
+    await p.locator('.traffic-chart[aria-label="浏览量 · 近 7 天"] canvas').waitFor();
     for (const [label, offset] of [["今日", 0], ["昨日", 1]]) {
       const result = p.waitForResponse(r => r.url().endsWith("admin/stats?days=1&offset=" + offset));
       await click(label);
@@ -687,6 +691,8 @@ const { chromium } = require("playwright-core"),
       await p.locator(`.traffic-chart[aria-label="浏览量 · ${label}"] canvas`).waitFor();
       await p.getByText(day.Trend[0].Day + " · 北京时间", { exact: true }).waitFor();
     }
+    await p.reload();
+    await todayChart.waitFor();
     await click("近 30 天");
     await p.locator('.traffic-chart[aria-label="浏览量 · 近 30 天"] canvas').waitFor();
     await p.getByRole("button", {name:"独立访客",exact:true}).click();
