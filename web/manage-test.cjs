@@ -391,13 +391,25 @@ const { chromium } = require("playwright-core"),
     assert.equal((await saved).status(), 200);
     await click("图片库");
     await p.locator(".data-table img").waitFor();
+    await p.route("**/api/admin/posts", async route => {
+      const response = await route.fetch();
+      const posts = await response.json();
+      Object.assign(posts[0], { Cover: "beacon", Published: false });
+      Object.assign(posts[1], { Cover: "orbit", Published: true });
+      posts.push({ ...posts[0], ID: 999999, Cover: "film" });
+      await route.fulfill({ response, json: posts });
+    }, { times: 1 });
     await p.reload();
     await preview("预览图片 1");
     await click("文章管理");
     await p.setViewportSize({ width: 390, height: 560 });
     await click("新建文章");
+    const defaultCover = p.locator('[aria-label="预览封面"] img');
+    const initialCover = await defaultCover.getAttribute("src");
+    assert.match(initialCover, /\/(forms|metro|cafe|pond|balloon)-/);
     await click("Markdown 源码");
     await checkArea("正文支持 Markdown", 12);
+    assert.equal(await defaultCover.getAttribute("src"), initialCover);
     await checkInputs(".article-form");
     await checkSelects(3);
     assert.equal(

@@ -1,4 +1,4 @@
-import { coverLabels, illustrations } from "./covers.js";
+import { coverLabels, illustrations, randomCover } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -417,6 +417,7 @@ function Admin() {
                         size="default"
                         theme="solid"
                         icon={<IconPlus />}
+                        disabled={busy}
                         onClick={() =>
                           cats.length
                             ? E({
@@ -425,7 +426,7 @@ function Admin() {
                                 Tags: [],
                                 Date: new Date().toLocaleDateString("sv-SE"),
                                 Body: "",
-                                Cover: "mountain",
+                                Cover: randomCover(posts),
                                 Published: false,
                               })
                             : Toast.info("请先在分类管理中添加分类")
