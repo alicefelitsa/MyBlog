@@ -89,6 +89,7 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator(".workspace .post-summary").count(), 0);
     for (const width of [1320, 390]) {
       await p.setViewportSize({ width, height: 560 });
+      if (width <= 760) await p.getByRole("button", { name: "打开菜单" }).waitFor();
       assert.equal(await p.locator("header .post-summary .semi-tag").first().evaluate(el => getComputedStyle(el).fontSize), "16px");
       const panel = p.locator(".workspace");
       const edges = await panel.evaluate((el) => {
@@ -97,7 +98,7 @@ const { chromium } = require("playwright-core"),
           (side) => style["padding" + side],
         );
       });
-      assert.deepEqual(edges, Array(4).fill("12px"));
+      assert.deepEqual(edges, Array(4).fill("10px"));
       const padding = await p.locator("header").evaluate((el) => {
         const style = getComputedStyle(el);
         return [style.paddingLeft, style.paddingRight];
@@ -191,7 +192,7 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(layout.map(item => item.text), ["新建文章", "批量删除", "批量发布", "批量转为草稿", ""]);
     for (let i = 1; i < layout.length; i++) {
       assert.equal(layout[i].y, layout[0].y);
-      assert.equal(layout[i].x - layout[i-1].right, 12);
+      assert.equal(layout[i].x - layout[i-1].right, 10);
     }
     const publish = p.getByRole("button", {name: "批量发布", exact: true});
     const draft = p.getByRole("button", {name: "批量转为草稿", exact: true});
@@ -761,7 +762,10 @@ const { chromium } = require("playwright-core"),
     const popular = p.locator(".semi-card").filter({ hasText: "热门文章" });
     const titleBox = await popular.locator(".semi-card-header").boundingBox();
     const tableBox = await popular.locator("thead").boundingBox();
-    assert.equal(Math.round(tableBox.y - titleBox.y - titleBox.height), 12, "热门文章标题与表头间距应为 12px");
+    assert.equal(Math.round(tableBox.y - titleBox.y - titleBox.height), 10, "热门文章标题与表头间距应为 10px");
+    for (const selector of [".workspace > .stack", ".workspace .totals"]) {
+      assert.equal(await p.locator(selector).evaluate(el => getComputedStyle(el).gap), "10px");
+    }
     await popular.screenshot({ path: "popular-articles.png" });
     await p.screenshot({ path: "dashboard.png", fullPage: true });
     await click("近 7 天");
@@ -1295,7 +1299,7 @@ const { chromium } = require("playwright-core"),
       const table = el.previousElementSibling.getBoundingClientRect();
       const card = el.closest(".semi-card-body").getBoundingClientRect();
       return [bar.top - table.bottom, card.bottom - bar.bottom];
-    }), [12, 12]);
+    }), [10, 10]);
     await pages.getByText("3", { exact: true }).click();
     assert.equal(await rows.count(), 3);
     await p.reload();

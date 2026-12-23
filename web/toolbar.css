@@ -27,7 +27,7 @@
 header.flex {
   background: var(--semi-color-bg-1);
   border-bottom: 1px solid var(--semi-color-border);
-  padding: 16px 12px;
+  padding: 16px var(--workspace-space);
   flex-wrap: nowrap;
 }
 .crumbs {

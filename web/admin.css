@@ -210,9 +210,11 @@ body[theme-mode="dark"] .login {
   min-height: 0;
 }
 .admin-right {
+  --workspace-space: 10px;
   flex: 1;
 }
 .workspace {
+  --block-space: var(--workspace-space);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--semi-color-fill-0);
@@ -817,6 +819,7 @@ body .semi-modal-body {
     padding: 10px !important;
   }
   .site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
+    min-height: 44px;
     padding-top: var(--block-space);
   }
   .workspace > .semi-card > .semi-card-body {
