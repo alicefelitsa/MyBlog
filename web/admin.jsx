@@ -684,7 +684,7 @@ function ArticlePanel({ editing, busy, save, close, preview, children }) {
       placement="right"
       closeOnEsc={false}
       title={editing ? "编辑文章" : "新建文章"}
-      width="var(--article-panel-width, min(720px,100vw))"
+      width="var(--article-panel-width, 70vw)"
       maskClosable={false}
       onCancel={close}
       footer={

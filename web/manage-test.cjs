@@ -444,6 +444,8 @@ const { chromium } = require("playwright-core"),
     );
     await p.locator(".article-form input").first().waitFor();
     const sheet = p.locator(".semi-sidesheet-body");
+    const articleDrawer = p.locator(".semi-sidesheet-inner:has(.article-form)");
+    assert.equal(await articleDrawer.evaluate(el => el.offsetWidth), 390);
     await sheet.evaluate((el) => (el.scrollTop = el.scrollHeight));
     assert.ok(await sheet.evaluate((el) => el.scrollTop > 0));
     await p.locator(".semi-sidesheet-footer").getByText("取消").click();
@@ -452,8 +454,13 @@ const { chromium } = require("playwright-core"),
     await p.locator(".article-form input").first().fill("验证文章");
     await p.locator(".article-form .semi-select").last().click();
     await click("太空猫");
+    await p.locator(".semi-select-option").filter({ hasText: "太空猫" }).waitFor({ state: "hidden" });
+    await p.locator('[aria-label="预览封面"] img[src*="orbit-"]').waitFor();
     await p.locator('[aria-label="预览封面"] img').evaluate(img => img.decode());
     const rich = p.locator(".md-editor [contenteditable=true]");
+    await rich.waitFor();
+    assert.equal(await articleDrawer.evaluate(el => el.offsetWidth), Math.round(p.viewportSize().width * 0.7));
+    await p.screenshot({ path: "article-drawer.png" });
     await rich.fill("正文");
     await click("全屏编辑");
     assert.ok((await rich.boundingBox()).width > 1200);
@@ -534,6 +541,7 @@ const { chromium } = require("playwright-core"),
     const body = sheet.locator("textarea");
     await edit.click();
     await p.getByText("编辑文章", { exact: true }).waitFor();
+    assert.equal(await articleDrawer.evaluate(el => el.offsetWidth), Math.round(p.viewportSize().width * 0.7));
     await click("Markdown 源码");
     assert.equal(await body.inputValue(), "正文");
     await body.fill("取消这次修改");
@@ -732,7 +740,13 @@ const { chromium } = require("playwright-core"),
           await cells.first().evaluate((cell, narrow) => {
             const scroller = cell.closest(".table-scroll");
             const header = scroller.querySelector("thead th:last-child");
-            if (getComputedStyle(header).boxShadow !== "none" ||
+            if (!cell.closest(".semi-table-bordered") ||
+                getComputedStyle(cell).borderRightWidth !== "1px" ||
+                getComputedStyle(scroller.querySelector(".semi-table-container")).borderLeftWidth !== "1px") {
+              throw Error("表格应启用官方外边框与列边框");
+            }
+            if (getComputedStyle(header.previousElementSibling).borderRightWidth !== "0px" ||
+                getComputedStyle(header).boxShadow !== "none" ||
                 getComputedStyle(cell).boxShadow === "none") {
               throw Error("操作列竖线应仅显示在数据行");
             }
