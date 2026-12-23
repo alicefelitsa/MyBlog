@@ -947,7 +947,10 @@ const { chromium } = require("playwright-core"),
     await checkHeader();
     assert.ok(await nav.isHidden());
     await visitor.setViewportSize({width:1280,height:720});
+    let resumePosts;
+    const postsPaused = new Promise(resolve => { resumePosts = resolve; });
     await visitor.route("**/api/posts", async route => {
+      await postsPaused;
       const posts = await (await route.fetch()).json();
       const extra = Array.from({ length: 40 }, (_, i) => ({
         ...posts[0], ID: 10000 + i, Title: "滚动测试 " + i,
@@ -955,7 +958,14 @@ const { chromium } = require("playwright-core"),
       await route.fulfill({ json: posts.concat(extra) });
     }, { times: 1 });
     await visitor.goto(url + "/guestbook");
+    const loading = visitor.getByRole("status", { name: "正在加载" });
+    const flower = await loading.locator('use[href="#logo"]').boundingBox();
+    assert.ok(Math.abs(flower.x + flower.width / 2 - 640) < 15);
+    assert.ok(Math.abs(flower.y + flower.height / 2 - 360) < 15);
+    assert.equal(await loading.innerText(), "");
+    resumePosts();
     await visitor.getByPlaceholder("你的昵称").fill("新朋友");
+    assert.equal(await loading.count(), 0);
     const guestDraft = visitor.locator("textarea");
     await guestDraft.fill("欢迎常来！");
     await guestDraft.press("ArrowLeft");

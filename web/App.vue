@@ -610,7 +610,11 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
         <h2 v-else>文章不存在</h2>
       </article>
     </main>
-    <main v-else role="status">正在加载…</main>
+    <main v-else class="page-loading" role="status" aria-label="正在加载">
+      <svg aria-hidden="true" width="68" height="68" viewBox="-51 -51 102 102">
+        <use href="#logo" />
+      </svg>
+    </main>
     <footer v-if="ready || error">
       <div class="footer-info">
         <span>© {{ new Date().getFullYear() }} {{ site.footer || site.title }}</span>
