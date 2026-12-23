@@ -817,7 +817,7 @@ function MediaCard({ domain, src, index, checked, onCheck, onPreview }) {
     }
   }
   return (
-    <Card className={checked ? "media-card is-selected" : "media-card"} bodyStyle={{padding: 0}}>
+    <Card className={checked ? "media-card is-selected" : "media-card"}>
       <Button
         className="media-photo"
         theme="borderless"

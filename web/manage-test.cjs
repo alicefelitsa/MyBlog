@@ -15,6 +15,12 @@ const { chromium } = require("playwright-core"),
     p.setDefaultTimeout(4000);
     const url = process.env.BLOG_URL;
     const click = (s) => p.getByText(s, { exact: true }).last().click();
+    async function checkCardPadding() {
+      const sections = p.locator(".workspace .semi-card > :is(.semi-card-header, .semi-card-body)");
+      await sections.first().waitFor();
+      const paddings = await sections.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).padding));
+      assert.deepEqual([...new Set(paddings)], ["10px"]);
+    }
     async function checkBorder(selector) {
       const field = p.locator(selector).first();
       const color = () =>
@@ -99,6 +105,7 @@ const { chromium } = require("playwright-core"),
         );
       });
       assert.deepEqual(edges, Array(4).fill("10px"));
+      await checkCardPadding();
       const padding = await p.locator("header").evaluate((el) => {
         const style = getComputedStyle(el);
         return [style.paddingLeft, style.paddingRight];
@@ -241,12 +248,13 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(actual, [rows, "16px", "24px"]);
     }
     async function checkSettingsSpacing() {
+      await checkCardPadding();
       const spacing = await p.locator(".site-tabs").evaluate(tabs => {
         const card = tabs.closest(".semi-card-body");
         const tab = tabs.querySelector(".semi-tabs-tab");
         const top = tab.getBoundingClientRect().top - card.getBoundingClientRect().top;
         return {
-          inset: top + parseFloat(getComputedStyle(tab).paddingTop),
+          inset: top,
           side: parseFloat(getComputedStyle(card).paddingLeft),
           height: tab.getBoundingClientRect().height,
         };
@@ -758,6 +766,7 @@ const { chromium } = require("playwright-core"),
     await click("访问统计");
     const todayChart = p.locator('.traffic-chart[aria-label="浏览量 · 今日"] canvas');
     await todayChart.waitFor();
+    await checkCardPadding();
     await p.getByRole("button", { name: "今日", exact: true, pressed: true }).waitFor();
     const popular = p.locator(".semi-card").filter({ hasText: "热门文章" });
     const titleBox = await popular.locator(".semi-card-header").boundingBox();
@@ -1240,6 +1249,7 @@ const { chromium } = require("playwright-core"),
       }
       if (route === "media") {
         await p.locator(".media-card").nth(12).waitFor();
+        await checkCardPadding();
         await p.locator(".media-check").first().click();
         await p.getByText("批量删除（1）").waitFor();
         await click("全选本页");

@@ -169,7 +169,7 @@ export function actions(width, render) {
 }
 export function Metric({ label, value, children }) {
   return (
-    <Card bodyStyle={{ padding: 16 }}>
+    <Card>
       <Typography.Text type="secondary">{label}</Typography.Text>
       <div className="metric-value">
         <Typography.Title heading={3}>

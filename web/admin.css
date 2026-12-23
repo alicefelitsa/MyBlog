@@ -289,8 +289,8 @@ small {
   overscroll-behavior: contain;
   padding-bottom: var(--block-space);
 }
-.workspace > .settings-card > .semi-card-body:has(> .site-tabs) {
-  padding-top: 0;
+.workspace .semi-card > :is(.semi-card-header, .semi-card-body) {
+  padding: var(--block-space);
 }
 .site-tabs {
   flex: 1;
@@ -304,7 +304,8 @@ small {
   padding-top: var(--block-space);
 }
 .site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
-  padding-block: 20px var(--block-space);
+  min-height: 44px;
+  padding-block: var(--block-space);
 }
 .site-tabs .semi-tabs-content {
   padding-block: var(--block-space) 0;
@@ -680,8 +681,8 @@ body .semi-modal-body {
 }
 .media-card .media-check {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: calc(var(--block-space) + 8px);
+  left: calc(var(--block-space) + 8px);
   background: var(--semi-color-bg-2);
   border-radius: var(--semi-border-radius-small);
   padding: 4px;
@@ -691,7 +692,7 @@ body .semi-modal-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 4px 8px 12px;
+  margin-top: var(--block-space);
   flex-wrap: wrap;
 }
 @container (max-width: 450px) {
@@ -700,7 +701,6 @@ body .semi-modal-body {
   }
   .media-caption {
     flex-direction: column;
-    padding: 4px;
   }
 }
 /* Only full-page lists share the remaining viewport with their pager. */
@@ -759,9 +759,6 @@ body .semi-modal-body {
   flex: none;
   white-space: nowrap;
 }
-.workspace .semi-card-body:has(> .data-table > .table-pages) {
-  padding-bottom: var(--block-space);
-}
 .table-pages {
   margin-top: var(--block-space);
   display: flex;
@@ -814,16 +811,6 @@ body .semi-modal-body {
   }
   .totals {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  }
-  .totals .semi-card-body {
-    padding: 10px !important;
-  }
-  .site-tabs .semi-tabs-bar-line.semi-tabs-bar-top .semi-tabs-tab {
-    min-height: 44px;
-    padding-top: var(--block-space);
-  }
-  .workspace > .semi-card > .semi-card-body {
-    padding: var(--block-space);
   }
   .table-pages .semi-page-item {
     margin-inline: 0;
