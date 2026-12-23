@@ -1,3 +1,4 @@
+import { coverLabels, illustrations } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -98,7 +99,9 @@ const routes = [
   "social",
 ];
 const currentPage = () => Math.max(0, routes.indexOf(location.hash.slice(1)));
-const covers = ["mountain", "code", "flower"];
+function coverURL(kind) {
+  return kind?.startsWith("/api/images/") ? kind : illustrations[kind];
+}
 const options = (names) => names.map((value) => ({ value, label: value }));
 function PublicationActions({ rows, api, reload, clear }) {
   function action(published) {
@@ -608,10 +611,7 @@ function Admin() {
                 style={{ flex: "0 0 min(160px, 48%)", minWidth: 0 }}
                 {...field("Cover")}
                 optionList={[
-                  ...covers.map((value, i) => ({
-                    value,
-                    label: ["远山", "电脑", "花朵"][i],
-                  })),
+                  ...Object.entries(coverLabels).map(([value, label]) => ({ value, label })),
                   ...(p.Cover.startsWith("/")
                     ? [{ value: p.Cover, label: "自定义图片" }]
                     : []),
@@ -623,14 +623,14 @@ function Admin() {
                 pick={field("Cover").onChange}
                 label="文章封面"
               />
-              {p.Cover.startsWith("/") && (
+              {coverURL(p.Cover) && (
                 <Button
                   theme="borderless"
                   className="zoom-photo"
                   aria-label="预览封面"
-                  onClick={() => showPreview({ src: p.Cover })}
+                  onClick={() => showPreview({ src: coverURL(p.Cover) })}
                 >
-                  <img src={p.Cover} className="preview" alt="" />
+                  <img src={coverURL(p.Cover)} className="preview" alt="" />
                 </Button>
               )}
             </div>
@@ -666,8 +666,8 @@ function Admin() {
               {articlePreview.Category && <Tag color="blue">{articlePreview.Category}</Tag>}
               {articlePreview.Tags?.map(tag => <Tag key={tag}>{tag}</Tag>)}
             </Space>
-            {articlePreview.Cover?.startsWith("/api/images/") && (
-              <img className="article-preview-cover" src={articlePreview.Cover} alt="文章封面" />
+            {coverURL(articlePreview.Cover) && (
+              <img className="article-preview-cover" src={coverURL(articlePreview.Cover)} alt="文章封面" />
             )}
             <div className="md-content" dangerouslySetInnerHTML={{ __html: md.render(articlePreview.Body || "暂无正文") }} />
           </article>

@@ -438,6 +438,9 @@ const { chromium } = require("playwright-core"),
     await p.setViewportSize({ width: 1320, height: 900 });
     await click("新建文章");
     await p.locator(".article-form input").first().fill("验证文章");
+    await p.locator(".article-form .semi-select").last().click();
+    await click("太空猫");
+    await p.locator('[aria-label="预览封面"] img').evaluate(img => img.decode());
     const rich = p.locator(".md-editor [contenteditable=true]");
     await rich.fill("正文");
     await click("全屏编辑");
@@ -480,6 +483,7 @@ const { chromium } = require("playwright-core"),
     await markdown.fill(originalMarkdown);
     await p.locator(".semi-sidesheet-footer").getByText("预览").click();
     await p.locator(".article-preview h2").getByText("未保存标题").waitFor();
+    await p.locator(".article-preview-cover").evaluate(img => img.decode());
     assert.ok(await p.locator(".article-preview > h1").evaluate(el => {
       const style = getComputedStyle(el);
       return parseFloat(style.lineHeight) > parseFloat(style.fontSize);

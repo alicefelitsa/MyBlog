@@ -1,8 +1,10 @@
 <script setup>
+import { illustrations } from "./covers.js";
 defineProps(["kind"]);
 </script>
 <template>
-  <svg
+  <img v-if="illustrations[kind]" class="photo" :src="illustrations[kind]" alt="" />
+  <svg v-else
     viewBox="0 0 380 214"
     stroke="#252229"
     stroke-linejoin="round"

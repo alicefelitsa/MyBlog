@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#73cde4"/><stop offset=".85" stop-color="#ffebc1"/></linearGradient>
+    <g id="cloud" fill="#fffbee"><path d="M0 0q0-16 20-15a26 26 0 0 1 50-4q21-2 24 19Z"/></g>
+    <g id="air">
+      <path d="M-12 48l4 18H8l4-18M0 52v13" stroke="#744854" stroke-width="2"/>
+      <rect x="-10" y="64" width="20" height="13" rx="3" fill="#784044"/><rect x="-11" y="63" width="22" height="5" rx="2" fill="#efa63c"/>
+      <path fill="#df4953" d="M-16 54C-20 36-55 15-55-14a55 54 0 1 1 110 0c0 29-35 50-39 68Z"/>
+      <path fill="#fff0cd" d="M-10 54C-15 32-38 15-38-14Q-37-66 0-68 38-66 38-14c0 29-23 46-28 68Z"/>
+      <path fill="#fa6a44" d="M-3 54C-6 27-15 7-15-14Q-15-63 0-68 15-63 15-14C15 7 6 27 3 54Z"/>
+      <path d="M-54-8Q-43 7-37-6q11 18 23 0Q0 11 14-6 27 12 37-6q10 11 17-2" stroke="#f9c450" stroke-width="3"/>
+    </g>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0h380v214H0z"/>
+  <circle cx="101" cy="89" r="43" fill="#fff5c4"/>
+  <use href="#cloud" x="23" y="89"/><use href="#cloud" transform="translate(302 43) scale(.69)"/>
+  <path fill="#96b9bf" d="M0 116l32-11 17 9 35-17 49 33 19-12 49 17 62-35 31 22 35-23 51 19v96H0z"/>
+  <path fill="#7198a5" d="M0 115q100 1 210 77 49-69 170-85v107H0z"/>
+  <path fill="#427b81" d="M0 137q67-14 191 43 90-35 189-39v73H0z"/>
+  <path fill="#ffda89" d="M0 170q100-34 178 5 89 0 202 25v14H0z"/>
+  <path fill="#bbcb72" d="M0 160q116 3 210 54H0z"/>
+  <path fill="#275c5a" d="M380 152Q281 143 103 214h277zM0 176q54 4 114 38H0z"/>
+  <path d="M301 215q-3-46-106-40t-89-11q7-4 41 0" stroke="#fff2c5" stroke-width="5"/>
+  <use href="#air" transform="translate(232 86) scale(1.08)"/>
+  <use href="#air" transform="translate(128 103) scale(.42)"/>
+  <use href="#cloud" transform="translate(294 103) scale(.66)"/>
+  <path d="M146 39q6-2 11 5 1-7 8-8m-39 18q5 0 8 4 1-6 7-6" stroke="#406477" stroke-width="2.3"/>
+  <g fill="#194b48"><defs><path id="tree" d="M0 0l-11 37h9v9h4v-9h9z"/></defs><use href="#tree" x="351" y="119"/><use href="#tree" x="330" y="133"/><use href="#tree" x="22" y="145"/><use href="#tree" x="44" y="161"/></g>
+</svg>

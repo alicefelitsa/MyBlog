@@ -86,6 +86,16 @@ func initialize(db *sql.DB) error {
 			return e
 		}
 	}
+	if version == 5 {
+		if e = redistributeCovers(tx); e != nil {
+			return e
+		}
+	}
+	if version < 6 {
+		if _, e = tx.Exec("pragma user_version=6"); e != nil {
+			return e
+		}
+	}
 	return tx.Commit()
 }
 

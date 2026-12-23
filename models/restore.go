@@ -117,7 +117,8 @@ func CheckRestore(ctx context.Context, db *sql.DB, file, dir string) (RestorePre
 	defer src.Close()
 	src.SetMaxOpenConns(1)
 	var version int
-	if err = src.QueryRowContext(ctx, "pragma user_version").Scan(&version); err != nil || version != 5 {
+	// Version 6 only changes preset cover values. The table schema is unchanged.
+	if err = src.QueryRowContext(ctx, "pragma user_version").Scan(&version); err != nil || (version != 5 && version != 6) {
 		return preview, Invalid
 	}
 	want, err := schema(ctx, db)

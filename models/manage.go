@@ -92,7 +92,7 @@ func Save(db *sql.DB, p Post, id string) error {
 		return e
 	}
 	defer tx.Rollback()
-	if p.Cover != "mountain" && p.Cover != "flower" && p.Cover != "code" && !validImage(tx, p.Cover) {
+	if !presetCover(p.Cover) && !validImage(tx, p.Cover) {
 		return Invalid
 	}
 	var exists bool

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#e89e39"/></pattern>
+    <linearGradient id="glass" x2=".4" y2="1"><stop stop-color="#75d7d5"/><stop offset="1" stop-color="#62589c"/></linearGradient>
+  </defs>
+  <path fill="#ffd970" d="M0 0h380v214H0z"/><path fill="url(#dots)" d="M0 0h112l109 214H0zm380 0h-48l-91 214h139z"/>
+  <g stroke="#30253d" stroke-width="3.5">
+    <g transform="rotate(15 279 112)">
+      <rect x="226" y="30" width="119" height="151" rx="5" fill="#fff7db"/>
+      <path fill="#9de4eb" d="M235 41h100v106H235z"/>
+      <circle cx="310" cy="65" r="15" fill="#fc7e62"/>
+      <path fill="#8882d9" d="M235 116l31-42 39 45 12-17 18 16v29H235Z"/>
+    </g>
+    <g transform="rotate(-9 163 112)">
+      <path fill="#30253d" d="M83 56h174q15 0 15 15v108q0 14-15 14H83q-12 0-12-12V67z"/>
+      <rect x="80" y="38" width="31" height="22" rx="5" fill="#f56565"/>
+      <path fill="#fff2cc" d="M80 50h46l15-24h58l17 24h33q14 0 14 15v99q0 18-14 18H80q-18 0-18-17V64q0-14 18-14Z"/>
+      <path fill="#f27568" d="M62 84h201v73H62Z"/>
+      <rect x="150" y="35" width="39" height="14" rx="3" fill="#35293e"/>
+      <circle cx="170" cy="113" r="57" fill="#322e46"/>
+      <circle cx="167" cy="109" r="51" fill="#fff4e1"/>
+      <circle cx="167" cy="109" r="41" fill="url(#glass)"/>
+      <circle cx="167" cy="109" r="24" fill="#343056"/>
+      <circle cx="151" cy="92" r="10" fill="#fff" stroke="none"/>
+      <path d="M176 137q13-5 18-18" stroke="white" stroke-width="5"/>
+      <circle cx="88" cy="67" r="7" fill="#ff9a3c"/>
+      <rect x="224" y="59" width="27" height="15" rx="3" fill="#a4e1db"/>
+      <path d="M77 102v39m9-39v39m9-39v39"/>
+    </g>
+    <path d="M40 76q3 18 16 19-15 0-16 18-2-18-17-18 16-2 17-19ZM269 8q1 15 14 16-13 1-14 16-1-15-13-16 12-1 13-16Z" fill="white"/>
+    <path d="M310 170l-32-6m27 26-29-12m3 20-11-13" />
+  </g>
+</svg>

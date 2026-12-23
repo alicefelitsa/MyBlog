@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M2 0v8" stroke="#182c38" stroke-width="3"/></pattern>
+    <pattern id="dot" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#182c38"/></pattern>
+  </defs>
+  <path fill="#f9f1d8" d="M0 0h380v214H0z"/>
+  <circle cx="14" cy="5" r="92" fill="#f7bc2f"/>
+  <path fill="#224bcc" d="M0 214V112a102 102 0 0 1 102 102zM129 0h86v86a86 86 0 0 1-86-86"/>
+  <path fill="url(#stripe)" d="M0 214V66a148 148 0 0 1 148 148H0"/>
+  <path fill="#f45637" d="M244 214a68 68 0 0 1 136 0zm0-107a54 54 0 0 1 108 0z"/>
+  <path fill="url(#dot)" d="M295 0h85v143h-85z"/>
+  <path d="M310 181l48-47m-32 48 32-31" stroke="#ffbe2e" stroke-width="10"/>
+  <g transform="translate(185 119) rotate(-14)">
+    <g fill="#192933" transform="translate(6 8)"><rect x="-22" y="-83" width="44" height="166" rx="22"/><rect x="-83" y="-22" width="166" height="44" rx="22"/><rect transform="rotate(45)" x="-83" y="-22" width="166" height="44" rx="22"/><rect transform="rotate(-45)" x="-83" y="-22" width="166" height="44" rx="22"/></g>
+    <g fill="#ff90ae"><rect x="-22" y="-83" width="44" height="166" rx="22"/><rect x="-83" y="-22" width="166" height="44" rx="22"/><rect transform="rotate(45)" x="-83" y="-22" width="166" height="44" rx="22"/><rect transform="rotate(-45)" x="-83" y="-22" width="166" height="44" rx="22"/></g>
+    <circle r="38" fill="#ffcd32" stroke="#192933" stroke-width="3"/>
+    <path d="M-11-12v9m22-9v9m-28 13q17 22 34 0" stroke="#192933" stroke-width="5"/>
+  </g>
+  <path d="M58 128l21-21m-21 0 21 21m172-89 18-18m-18 0 18 18" stroke="#132834" stroke-width="5"/>
+</svg>

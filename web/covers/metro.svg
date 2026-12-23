@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#544293"/><stop offset=".48" stop-color="#e88fb9"/><stop offset=".72" stop-color="#ffb179"/></linearGradient>
+    <pattern id="lights" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="#ffd689" d="M2 3h5v6H2zm9 12h4v6h-4z"/><path fill="#8568aa" d="M11 3h4v6h-4zm9 0h3v6h-3zM2 15h5v6H2z"/></pattern>
+    <pattern id="train" width="64" height="36" patternUnits="userSpaceOnUse" x="119" y="139"><path fill="#302c52" d="M4 3h24v19H4zm30 0h13v32H34zm15 0h13v32H49z"/><path fill="#ffcf8b" d="M6 5h9v15H6zm11 0h9v15h-9zm19 1h9v14h-9zm15 0h9v14h-9z"/></pattern>
+  </defs>
+  <g shape-rendering="crispEdges">
+    <path fill="url(#sky)" d="M0 0h380v214H0z"/>
+    <circle cx="230" cy="81" r="44" fill="#ffe494"/>
+    <path fill="#ffc2be" d="M0 70h98v-5h45v5h-13v6H0zm174 11h48v4h-48zm72-14h50v-6h34v-8h50v19H246zm-47 34h116v6H199z"/>
+    <path fill="#a065a3" d="M0 95h46v12h18V80h19v18h16v17h32V93h22v16h20v10h34v-7h14v14h40v-16h25V83h23v34h32V70h39v94H0z"/>
+    <path fill="#40376c" d="M0 78h16v10h16v49h17v-29h45v28h15v-13h22v39h145v-39h35V94h16V74h24v53h15v-21h14v94H0Z"/>
+    <path fill="url(#lights)" d="M0 90h31v60H0zm51 23h39v32H51zm278-35h18v54h-18zm-16 19h14v39h-14z"/>
+    <path fill="#282247" d="M0 177h380v13H0zm0 19h380v6H0zm43-6h16v24H43zm164 0h16v24h-16zm103 0h16v24h-16z"/>
+    <path fill="#ef7961" d="M98 177v-32h6v-9h12v-4h264v45z"/>
+    <path fill="#ffe2b0" d="M103 145h277v18H99v-10h4z"/>
+    <path fill="url(#train)" d="M119 139h261v35H119z"/>
+    <path fill="#272444" d="M102 147h14v14H99v-9h3zm4-13h274v4H106z"/>
+    <path fill="#fff4bf" d="M99 166h9v5h-9zM155 34h3v3h-3zm142-10h3v3h-3zm-25 18h3v3h-3zM114 49h8v2h-8zm3-3h2v8h-2z"/>
+    <path d="M71 214V49m-18 9h40m-35 9h27m68 147v-92m-7 3h22" stroke="#271e47" stroke-width="5"/>
+    <path d="M0 30Q124 122 380 12M0 59q84 12 153 65h227M0 39q147 92 380-14" stroke="#322451" stroke-width="1.8"/>
+    <path fill="#241e40" d="M0 214v-30h12v-12h21v15h23v-5h32v15h26v8h27v9z"/>
+  </g>
+</svg>

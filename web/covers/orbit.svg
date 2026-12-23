@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="night" x2=".7" y2="1"><stop stop-color="#242056"/><stop offset="1" stop-color="#7451b7"/></linearGradient>
+    <pattern id="dust" width="73" height="58" patternUnits="userSpaceOnUse"><circle cx="9" cy="16" r="1.4" fill="white"/><circle cx="40" cy="46" r="1" fill="#ebd8ff"/></pattern>
+    <path id="spark" d="M0-12Q1 0 9 0 0 1 0 12-1 0-9 0 0-1 0-12Z" fill="#ffdb72"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0h380v214H0z"/><path fill="url(#dust)" d="M0 0h380v214H0z"/>
+  <g stroke="#211e46" stroke-width="3">
+    <g transform="translate(307 51) rotate(19)">
+      <circle r="27" fill="#ff967e"/><path d="M-23-14q24 8 46 0m-44 30q27 6 41 0" stroke="#df636d"/>
+      <path d="M-29-5C-84 9 83 9 29-5" stroke="#ffdc77" stroke-width="6"/>
+    </g>
+    <path fill="#a79ce8" d="M-5 203Q78 129 224 203l21 16H-5z"/>
+    <ellipse cx="67" cy="190" rx="22" ry="6" fill="#8176cc"/>
+    <g transform="rotate(-13 185 110)">
+      <path d="M218 147C266 206 290 117 324 149S356 201 395 173" stroke-width="11"/>
+      <path d="M218 147C266 206 290 117 324 149S356 201 395 173" stroke="#ffae57" stroke-width="5"/>
+      <rect x="138" y="103" width="99" height="58" rx="16" fill="#ad9ffb"/>
+      <path fill="#fff4e2" d="M150 108q-36-2-42-26l-18 8q12 44 63 44l-12 37q3 18 23 10l19-26 20 29q22 7 24-13l-11-39q54 13 65-25l-19-10q-11 16-41 11z"/>
+      <path d="M91 94q-23-21-3-27l12 6 4-7q12 0 6 19zm171 6q-6-19 5-18l5 6q25-13 15 10l-8 11zM141 169l25 9m36 1 24-9" fill="#ff9b72"/>
+      <circle cx="185" cy="76" r="57" fill="#fff9ec"/><circle cx="185" cy="76" r="47" fill="#8dd9f4"/>
+      <path fill="#ffc786" d="M148 89l7-39 21 14q10-3 19 0l21-14 6 39q-4 27-37 27t-37-27Z"/>
+      <path d="M169 85v5m32-5v5m-23 4q3 6 7 0 4 6 7 0" stroke-width="3.6"/>
+      <path d="M151 58q8-16 25-19" stroke="white" stroke-width="5"/>
+      <rect x="168" y="133" width="35" height="16" rx="4" fill="#ab9bec"/>
+      <path d="M176 141h6m10 0h2" stroke="white"/>
+    </g>
+  </g>
+  <use href="#spark" x="66" y="107"/><use href="#spark" x="126" y="28"/><use href="#spark" x="343" y="113"/><use href="#spark" x="280" y="188"/>
+</svg>
