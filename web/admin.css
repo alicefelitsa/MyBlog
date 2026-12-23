@@ -620,7 +620,8 @@ body .semi-modal-body {
   container-type: inline-size;
   margin-top: var(--block-space);
 }
-.settings > .data-table {
+.settings > .data-table,
+.semi-card-body > .data-table:first-child {
   margin-top: 0;
 }
 .table-scroll {

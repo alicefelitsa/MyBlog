@@ -694,6 +694,10 @@ const { chromium } = require("playwright-core"),
     const todayChart = p.locator('.traffic-chart[aria-label="浏览量 · 今日"] canvas');
     await todayChart.waitFor();
     await p.getByRole("button", { name: "今日", exact: true, pressed: true }).waitFor();
+    const popular = p.locator(".semi-card").filter({ hasText: "热门文章" });
+    const titleBox = await popular.locator(".semi-card-header").boundingBox();
+    const tableBox = await popular.locator("thead").boundingBox();
+    assert.ok(Math.abs(tableBox.y - titleBox.y - titleBox.height) <= 1, "热门文章表头应紧接卡片标题");
     await p.screenshot({ path: "dashboard.png", fullPage: true });
     await click("近 7 天");
     await p.locator('.traffic-chart[aria-label="浏览量 · 近 7 天"] canvas').waitFor();
