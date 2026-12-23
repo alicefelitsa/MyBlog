@@ -697,10 +697,24 @@ const { chromium } = require("playwright-core"),
     await toggle.click();
     await p.goBack();
     await p.locator('.tag-toggle[aria-expanded="true"]').waitFor();
+    const checkReload = async (tab, offset = 470) => {
+      const top = await tab.evaluate(y => {
+        window.scrollTo({ top: y, behavior: "instant" });
+        return scrollY;
+      }, offset);
+      assert.ok(top > 0);
+      await tab.reload();
+      await tab.locator("main").waitFor();
+      await tab.waitForLoadState("networkidle");
+      assert.ok(Math.abs(await tab.evaluate(() => scrollY) - top) <= 1);
+    };
+    await checkReload(p);
     await roundTrip(p, ".archive-title a", null);
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
     await p.setViewportSize({ width: 1320, height: 900 });
     await p.goto(url + "/?page=2");
+    await p.locator(".card-link").first().waitFor();
+    await checkReload(p);
     await roundTrip(p, ".card-link", null);
     const pageTwo = p.url();
     const firstCard = p.locator(".card-link").first();
@@ -711,6 +725,7 @@ const { chromium } = require("playwright-core"),
     const nextStory = neighbors.locator('[rel="next"]');
     const nextURL = await nextStory.getAttribute("href");
     const firstURL = p.url();
+    await checkReload(p);
     const chronological = (await (await p.request.get(url + "/api/posts")).json())
       .sort((a, b) => a.Date.localeCompare(b.Date) || a.ID - b.ID);
     const position = chronological.findIndex(item => "/post/" + item.ID === new URL(firstURL).pathname);
@@ -1026,6 +1041,7 @@ const { chromium } = require("playwright-core"),
     const lastReply = "#comment-10019 p a";
     await located.locator(lastReply).scrollIntoViewIfNeeded();
     const boardTop = await located.evaluate(() => scrollY);
+    await checkReload(located, boardTop);
     await roundTrip(located, lastReply, "返回留言板");
     await located.waitForLoadState("networkidle");
     assert.ok(Math.abs(await located.evaluate(() => scrollY) - boardTop) <= 1);

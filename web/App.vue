@@ -248,7 +248,42 @@ async function recordVisit(target) {
   }
 }
 
-async function openPage(url, push = false, position = null) {
+const reloadKey = "blog:reload";
+function saveForReload() {
+  if (!ready.value || error.value) return;
+  try {
+    sessionStorage.setItem(reloadKey, JSON.stringify({
+      href: location.href, top: window.scrollY, expanded: tagsExpanded.value,
+    }));
+  } catch { /* Storage may be disabled. */ }
+}
+function readReload() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(reloadKey));
+    sessionStorage.removeItem(reloadKey);
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload" &&
+        saved?.href === location.href && Number.isFinite(saved.top)) return saved;
+  } catch { /* Fall back to normal navigation. */ }
+}
+async function restoreReload(top, visitDone, id) {
+  // Comments and inline images can extend the page after the first render.
+  const controller = new AbortController();
+  const { signal } = controller;
+  for (const event of ["wheel", "touchstart", "pointerdown", "keydown", "pagehide"])
+    window.addEventListener(event, () => controller.abort(), { signal, passive: true });
+  const restore = () => {
+    if (!signal.aborted && navigation === id)
+      window.scrollTo({ top, behavior: "instant" });
+  };
+  restore();
+  const images = [...document.querySelectorAll("main img:not([loading=lazy])")];
+  await Promise.allSettled([visitDone, document.fonts.ready, ...images.map(img => img.decode())]);
+  await nextTick();
+  restore();
+  controller.abort();
+}
+
+async function openPage(url, push = false, position = null, reload = false) {
   const target = url.pathname;
   const query = target === "/search" ? url.search : "";
   const saved = push ? position : history.state;
@@ -303,9 +338,10 @@ async function openPage(url, push = false, position = null) {
     }
     error.value = false;
     ready.value = true;
-    recordVisit(target);
+    const visitDone = recordVisit(target);
     await nextTick();
     if (id !== navigation) return;
+    if (reload) return restoreReload(saved.top, visitDone, id);
     if (saved?.top != null) window.scrollTo({ top: saved.top, behavior: "instant" });
     else if (home.value && (url.hash === "#articles" || cat.value !== "全部" || tag.value || page.value > 1))
       focusList();
@@ -354,10 +390,16 @@ function restorePage() {
   }
 }
 onMounted(() => {
+  const saved = readReload();
+  if (saved) history.replaceState({ ...history.state, top: saved.top, expanded: saved.expanded }, "");
+  window.addEventListener("pagehide", saveForReload);
   window.addEventListener("popstate", restorePage);
-  openPage(new URL(location.href));
+  openPage(new URL(location.href), false, null, !!saved);
 });
-onUnmounted(() => window.removeEventListener("popstate", restorePage));
+onUnmounted(() => {
+  window.removeEventListener("pagehide", saveForReload);
+  window.removeEventListener("popstate", restorePage);
+});
 </script>
 <template>
   <div class="page" :class="{ dark }" @click="navigate">

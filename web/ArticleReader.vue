@@ -54,7 +54,8 @@ onMounted(async () => {
     return { id: el.id, title: el.textContent.trim(), depth: Number(el.tagName[1]) - base };
   });
   await nextTick();
-  headings.find(el => "#" + el.id === location.hash)?.scrollIntoView();
+  if (history.state?.top == null)
+    headings.find(el => "#" + el.id === location.hash)?.scrollIntoView();
   observer = new ResizeObserver(schedule);
   observer.observe(content.value);
   window.addEventListener("scroll", schedule, { passive: true });

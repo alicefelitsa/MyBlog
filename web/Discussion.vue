@@ -65,6 +65,7 @@ async function locateReply(scroll = false) {
   }
   const item = /^comment-[1-9]\d*$/.test(id) && document.getElementById(id);
   highlighted.value = item ? id : "";
+  if (!props.board && history.state?.top != null && scroll === false) return;
   if (!item) return;
   item.focus({ preventScroll: true });
   item.scrollIntoView({ block: item.offsetHeight > window.innerHeight * 0.8 ? "start" : "center" });
