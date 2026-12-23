@@ -107,12 +107,22 @@ const { chromium } = require("playwright-core"),
       const position = width > 760 ? await p.locator("aside").boundingBox() : null;
       const scroll = p.locator(".table-scroll");
       const head = await scroll.locator("thead").boundingBox();
+      assert.equal(head.y, (await scroll.boundingBox()).y, "表头必须紧贴滚动区域顶部");
+      assert.ok(await scroll.locator("thead th").evaluateAll(cells =>
+        cells.every(cell => getComputedStyle(cell).borderTopWidth === "1px")
+      ));
       await scroll.hover();
       await p.mouse.wheel(0, 700);
       await p.waitForFunction(
         () => document.querySelector(".table-scroll").scrollTop > 0,
       );
       assert.deepEqual(await scroll.locator("thead").boundingBox(), head);
+      assert.ok(await scroll.evaluate(el => {
+        const { left, top } = el.getBoundingClientRect();
+        return [24, el.clientWidth - 24].every(x =>
+          document.elementFromPoint(left + x, top + 0.5)?.closest("thead")
+        );
+      }), "滚动后表头两端的顶边都必须遮住数据行");
       assert.equal(await p.evaluate(() => window.scrollY), 0);
 
       assert.deepEqual(await p.locator("header").boundingBox(), top);
