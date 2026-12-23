@@ -165,6 +165,10 @@ function pushPage(url, from = "") {
   const position = { top: window.scrollY, expanded: tagsExpanded.value };
   history.replaceState({ ...history.state, ...position }, "");
   const sameList = (home.value || archive.value) && url.pathname === path.value;
+  if (article.value && sourceList.value && url.pathname.startsWith("/post/")) {
+    history.pushState({ from: sourceList.value, position: sourcePosition, chained: true }, "", url);
+    return;
+  }
   history.pushState(from ? { from, position } : sameList ? { expanded: position.expanded } : null, "", url);
 }
 function showList(n, category = cat.value, label = tag.value) {
@@ -179,9 +183,25 @@ function showList(n, category = cat.value, label = tag.value) {
   readLocation();
   focusList();
 }
-const article = computed(() =>
-  posts.value.find((p) => "/post/" + p.ID === path.value),
-);
+const articleIndex = computed(() => posts.value.findIndex(p => "/post/" + p.ID === path.value));
+const article = computed(() => posts.value[articleIndex.value]);
+const previous = computed(() => posts.value[articleIndex.value - 1]);
+const next = computed(() => posts.value[articleIndex.value + 1]);
+const related = computed(() => {
+  const current = article.value;
+  if (!current) return [];
+  const tags = new Set(current.Tags);
+  return posts.value
+    .filter(p => p !== current && p !== previous.value && p !== next.value)
+    .map(post => ({
+      post,
+      score: post.Tags.filter(tag => tags.has(tag)).length * 2 + Number(post.Category === current.Category),
+    }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(item => item.post);
+});
 const time = (p) => Math.ceil(p.Body.length / 350) + " 分钟";
 function toggle() {
   dark.value = !dark.value;
@@ -309,7 +329,7 @@ function navigate(event) {
   event.preventDefault();
   if (link.matches(".back") && sourceList.value) {
     // A table-of-contents anchor can add an extra history entry within the article.
-    if (history.state?.from === sourceList.value) history.back();
+    if (history.state?.from === sourceList.value && !history.state.chained) history.back();
     else openPage(url, true, sourcePosition);
     return;
   }
@@ -573,7 +593,17 @@ onUnmounted(() => window.removeEventListener("popstate", restorePage));
               <Cover v-else :kind="article.Cover" />
             </div>
           </div>
-          <ArticleReader :key="article.ID" :body="article.Body">
+          <ArticleReader :key="article.ID" :body="article.Body" :related="related">
+            <div v-if="previous || next" class="story-neighbors" role="navigation" aria-label="相邻文章">
+              <a v-if="previous" rel="prev" :href="'/post/' + previous.ID">
+                <span><ArrowLeft :size="17" />上一篇</span>
+                {{ previous.Title }}
+              </a>
+              <a v-if="next" rel="next" :href="'/post/' + next.ID">
+                <span>下一篇<ArrowRight :size="17" /></span>
+                {{ next.Title }}
+              </a>
+            </div>
             <Discussion :social="social" :article="article" :activity="activity" />
           </ArticleReader>
         </template>
