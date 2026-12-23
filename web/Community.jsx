@@ -117,7 +117,7 @@ export function Dashboard({ api, moderate }) {
               <TrafficChart trend={stats.Trend} metric={metric} label={metrics[metric]} period={period.label} />
             </React.Suspense>
           </Card>
-          <Card title="热门文章" bodyStyle={{ paddingTop: 0 }}>
+          <Card title="热门文章" bodyStyle={{ paddingTop: "var(--block-space)" }}>
             <DataTable
               width={410}
               rows={stats.Top.map((item, i) => ({ ...item, ID: i + 1 }))}

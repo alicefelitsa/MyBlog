@@ -697,7 +697,8 @@ const { chromium } = require("playwright-core"),
     const popular = p.locator(".semi-card").filter({ hasText: "热门文章" });
     const titleBox = await popular.locator(".semi-card-header").boundingBox();
     const tableBox = await popular.locator("thead").boundingBox();
-    assert.ok(Math.abs(tableBox.y - titleBox.y - titleBox.height) <= 1, "热门文章表头应紧接卡片标题");
+    assert.equal(Math.round(tableBox.y - titleBox.y - titleBox.height), 12, "热门文章标题与表头间距应为 12px");
+    await popular.screenshot({ path: "popular-articles.png" });
     await p.screenshot({ path: "dashboard.png", fullPage: true });
     await click("近 7 天");
     await p.locator('.traffic-chart[aria-label="浏览量 · 近 7 天"] canvas').waitFor();
