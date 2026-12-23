@@ -49,11 +49,17 @@ async function locateReply(scroll = false) {
   if (!props.activity) return;
   const id = location.hash.slice(1);
   if (props.board) {
+    const savedTop = history.state?.top;
     const index = id ? threads.value.findIndex(group => group.some(c => "comment-" + c.ID === id)) : -1;
     const requested = Number(new URLSearchParams(location.search).get("page"));
     boardPage.value = index >= 0 ? Math.floor(index / perPage) + 1
       : Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, pageCount.value)) : 1;
     await nextTick();
+    // A returning reader may be well below the first reply or the original anchor.
+    if (savedTop != null && scroll !== true) {
+      highlighted.value = index >= 0 ? id : "";
+      return;
+    }
     if (!id && (scroll === true || boardPage.value > 1))
       document.querySelector(".discussion .reply")?.scrollIntoView();
   }

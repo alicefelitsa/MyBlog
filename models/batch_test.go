@@ -37,6 +37,43 @@ func TestSetPublication(t *testing.T) {
 	check(len(before))
 }
 
+func TestPublicationTags(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	posts, err := List(db, false)
+	if err != nil || len(posts) < 2 {
+		t.Fatal(err)
+	}
+	p := posts[0]
+	for _, tags := range [][]string{nil, {"Go"}, {"Go", "Go"}, {"Go", "摄影", "美食", "插画"}} {
+		p.Tags = tags
+		if err := Save(db, p, ""); err != Invalid {
+			t.Fatalf("published with tags %v: %v", tags, err)
+		}
+	}
+	p.Published = false
+	p.Tags = nil
+	if err := Save(db, p, ""); err != nil {
+		t.Fatal(err)
+	}
+	var draft int
+	if err := db.QueryRow("select max(id) from posts").Scan(&draft); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetPublication(db, []int{p.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetPublication(db, []int{p.ID, draft}, true); err != Invalid {
+		t.Fatal(err)
+	}
+	if visible, err := List(db, false); err != nil || len(visible) != len(posts)-1 {
+		t.Fatalf("partial publication: %d posts, %v", len(visible), err)
+	}
+}
+
 func TestBatchDelete(t *testing.T) {
 	db, err := Open(":memory:")
 	if err != nil {

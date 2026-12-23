@@ -1,6 +1,7 @@
 [
   {
     "Title": "去山野里，找回生活的节奏",
+    "Tags": ["生活观察", "摄影"],
     "Category": "生活",
     "Cover": "mountain",
     "Date": "2026-12-12",
@@ -8,6 +9,7 @@
   },
   {
     "Title": "用 Vue 3 搭建我的个人博客",
+    "Tags": ["前端开发", "JavaScript"],
     "Category": "技术",
     "Cover": "code",
     "Date": "2026-12-04",
@@ -15,6 +17,7 @@
   },
   {
     "Title": "灵感收集簿：色彩与日常",
+    "Tags": ["配色", "生活观察"],
     "Category": "设计",
     "Cover": "flower",
     "Date": "2026-11-26",
@@ -22,6 +25,7 @@
   },
   {
     "Title": "把周末留给一杯手冲",
+    "Tags": ["美食", "生活记录"],
     "Category": "生活",
     "Cover": "flower",
     "Date": "2026-11-07",
@@ -29,6 +33,7 @@
   },
   {
     "Title": "Go 的 embed 如何简化部署",
+    "Tags": ["Go", "部署"],
     "Category": "技术",
     "Cover": "mountain",
     "Date": "2026-10-22",
@@ -36,6 +41,7 @@
   },
   {
     "Title": "画一个有温度的图标",
+    "Tags": ["插画", "图标设计"],
     "Category": "设计",
     "Cover": "code",
     "Date": "2026-09-11",

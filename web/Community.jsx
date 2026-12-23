@@ -71,7 +71,7 @@ export function Dashboard({ api, moderate }) {
           </Button>
         ))}
         <small>{period.days === 1 ? stats?.Trend?.[0]?.Day || period.label : "含今天"} · 北京时间</small>
-        <Button onClick={() => R(refresh + 1)}>
+        <Button onClick={() => { setPeriod(periods[0]); R(refresh + 1); }}>
           刷新
         </Button>
       </div>

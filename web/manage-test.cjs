@@ -540,6 +540,11 @@ const { chromium } = require("playwright-core"),
     await bodyInput.fill(originalBody);
     await p.locator(".semi-switch").click();
     await click("保存");
+    await p.getByText("请选择 2～3 个与正文相关的不同标签", {exact:true}).waitFor();
+    await p.locator(".semi-select-multiple").click();
+    await click("摄影");
+    await bodyInput.click();
+    await click("保存");
     await p.getByText("验证文章", { exact: true }).waitFor();
     const edit = p
       .locator("tbody tr[data-row-key]")
@@ -628,6 +633,8 @@ const { chromium } = require("playwright-core"),
     await p.locator(".love").waitFor();
     assert.equal(await p.locator(".reply").count(), 0);
     const stats = await api("stats?days=7");
+    assert.equal(stats.Trend.length, 7);
+    assert.deepEqual((await api("stats")).Trend, stats.Trend.slice(-1));
     assert.equal(stats.UV, 1);
     assert.equal(stats.PV, 4);
     assert.equal(stats.Reads, 3);
@@ -673,6 +680,17 @@ const { chromium } = require("playwright-core"),
       assert.ok(await header.evaluate(el => el.isConnected));
     };
     await roundTrip(p, ".archive-title a", "返回全部文章");
+    await p.setViewportSize({ width: 360, height: 640 });
+    await p.goto(url + "/archive");
+    const toggle = p.locator(".tag-toggle");
+    await toggle.click();
+    await p.locator(".tag-filters button").nth(1).click();
+    await toggle.click();
+    await p.goBack();
+    await p.locator('.tag-toggle[aria-expanded="true"]').waitFor();
+    await roundTrip(p, ".archive-title a", null);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    await p.setViewportSize({ width: 1320, height: 900 });
     await p.goto(url + "/?page=2");
     await roundTrip(p, ".card-link", null);
     await p.goto(url + "/search?q=验证文章");
@@ -711,6 +729,9 @@ const { chromium } = require("playwright-core"),
       await p.locator(`.traffic-chart[aria-label="浏览量 · ${label}"] canvas`).waitFor();
       await p.getByText(day.Trend[0].Day + " · 北京时间", { exact: true }).waitFor();
     }
+    await click("刷新");
+    await todayChart.waitFor();
+    await click("昨日");
     await p.reload();
     await todayChart.waitFor();
     await click("近 30 天");
@@ -949,6 +970,24 @@ const { chromium } = require("playwright-core"),
     const articleHref = await located.locator(".reply.highlighted p a").getAttribute("href");
     assert.equal(articleHref, "/post/" + comment.Post);
     await roundTrip(located, ".reply.highlighted p a", "返回留言板");
+    await located.route("**/api/visit", async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      if (route.request().postDataJSON().path === "/guestbook") {
+        data.Comments = Array.from({ length: 20 }, (_, i) => ({
+          ...data.Comments[0], ID: 10000 + i,
+        }));
+      }
+      await route.fulfill({ response, json: data });
+    });
+    await located.setViewportSize({ width: 390, height: 500 });
+    await located.goto(url + "/guestbook?page=2");
+    const lastReply = "#comment-10019 p a";
+    await located.locator(lastReply).scrollIntoViewIfNeeded();
+    const boardTop = await located.evaluate(() => scrollY);
+    await roundTrip(located, lastReply, "返回留言板");
+    await located.waitForLoadState("networkidle");
+    assert.ok(Math.abs(await located.evaluate(() => scrollY) - boardTop) <= 1);
     assert.equal(await p.locator(".message a", {hasText:"《验证文章》"}).getAttribute("href"), articleHref);
     await located.close();
     await click("回复");
@@ -1176,7 +1215,7 @@ const { chromium } = require("playwright-core"),
         Title: "分页 " + i,
         Body: "test",
         Category: "技术",
-        Tags: [],
+        Tags: i === 26 ? [] : ["前端开发", "JavaScript"],
         Cover: "code",
         Date: "2026-10-01",
         Published: false,
@@ -1187,6 +1226,10 @@ const { chromium } = require("playwright-core"),
     await p.getByText("共 33 条", { exact: true }).waitFor();
     assert.equal(await rows.count(), 15);
     assert.equal(await rows.first().locator("td").nth(2).innerText(), "分页 26");
+    await p.locator("thead .semi-checkbox").click();
+    await publish.click();
+    await p.getByText("《分页 26》请选择 2～3 个与正文相关的不同标签", { exact: true }).waitFor();
+    await p.locator("thead .semi-checkbox").click();
     assert.deepEqual((await rows.first().locator("td").allInnerTexts()).slice(6, 9), ["0", "0", "0"]);
     assert.equal(await rows.first().locator("td").nth(1).innerText(), await rows.first().getAttribute("data-row-key"));
     const pages = p.locator(".table-pages");

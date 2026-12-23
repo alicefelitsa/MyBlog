@@ -97,13 +97,14 @@ func (h *Handlers) DeleteComment(x *gin.Context) {
 }
 
 func (h *Handlers) Stats(x *gin.Context) {
-	days, offset := 7, 0
+	days, offset := 1, 0
 	switch x.Query("days") {
 	case "1":
-		days = 1
 		if x.Query("offset") == "1" {
 			offset = 1
 		}
+	case "7":
+		days = 7
 	case "30":
 		days = 30
 	}

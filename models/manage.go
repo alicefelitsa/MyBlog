@@ -92,6 +92,17 @@ func Save(db *sql.DB, p Post, id string) error {
 		return e
 	}
 	defer tx.Rollback()
+	if e = savePost(tx, p, id); e != nil {
+		return e
+	}
+	return tx.Commit()
+}
+
+func savePost(tx *sql.Tx, p Post, id string) error {
+	if p.Published && (len(p.Tags) < 2 || len(p.Tags) > 3) {
+		return Invalid
+	}
+	var e error
 	if !presetCover(p.Cover) && !validImage(tx, p.Cover) {
 		return Invalid
 	}
@@ -127,11 +138,17 @@ func Save(db *sql.DB, p Post, id string) error {
 		if tx.QueryRow("select id from terms where kind='tag' and name=?", name).Scan(&tag) != nil {
 			return Invalid
 		}
-		if _, e = tx.Exec("insert or ignore into post_tags values(?,?)", key, tag); e != nil {
+		result, err := tx.Exec("insert or ignore into post_tags values(?,?)", key, tag)
+		if err != nil {
+			return err
+		}
+		if n, e := result.RowsAffected(); e != nil {
 			return e
+		} else if n == 0 && p.Published {
+			return Invalid
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 func SaveSite(db *sql.DB, data map[string]string) error {
 	tx, e := db.Begin()

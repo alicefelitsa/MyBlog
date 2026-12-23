@@ -164,7 +164,8 @@ function focusList() {
 function pushPage(url, from = "") {
   const position = { top: window.scrollY, expanded: tagsExpanded.value };
   history.replaceState({ ...history.state, ...position }, "");
-  history.pushState(from ? { from, position } : null, "", url);
+  const sameList = (home.value || archive.value) && url.pathname === path.value;
+  history.pushState(from ? { from, position } : sameList ? { expanded: position.expanded } : null, "", url);
 }
 function showList(n, category = cat.value, label = tag.value) {
   const url = new URL(location.href);
@@ -318,8 +319,19 @@ function restorePage() {
   if (!ready.value || location.pathname !== path.value || error.value ||
       (path.value === "/search" && location.search !== searchQuery.value))
     return openPage(new URL(location.href));
-  navigation++;
-  if (home.value || archive.value) readLocation();
+  const id = ++navigation;
+  if (home.value || archive.value) {
+    const saved = history.state;
+    readLocation();
+    if (saved?.expanded == null) return;
+    tagsExpanded.value = saved.expanded;
+    nextTick(() => {
+      if (id !== navigation) return;
+      // Finish the fold before restoring the list's scroll position.
+      document.querySelector(".tag-window")?.getAnimations().forEach(animation => animation.finish());
+      if (saved.top != null) window.scrollTo({ top: saved.top, behavior: "instant" });
+    });
+  }
 }
 onMounted(() => {
   window.addEventListener("popstate", restorePage);

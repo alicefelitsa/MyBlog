@@ -48,16 +48,6 @@ func initialize(db *sql.DB) error {
 		if e != nil {
 			return e
 		}
-		var seed []Post
-		b, _ := files.ReadFile("seed.json")
-		if e = json.Unmarshal(b, &seed); e != nil {
-			return e
-		}
-		for _, p := range seed {
-			if _, e = tx.Exec(Insert, p.Title, p.Category, p.Cover, p.Body, p.Date, true); e != nil {
-				return e
-			}
-		}
 	}
 	if version < 2 {
 		_, e = tx.Exec(`create table terms(id integer primary key autoincrement,kind text not null,name text not null,unique(kind,name));
@@ -69,6 +59,27 @@ func initialize(db *sql.DB) error {
  pragma user_version=2;`)
 		if e != nil {
 			return e
+		}
+	}
+	if version == 0 {
+		var seed []Post
+		b, _ := files.ReadFile("seed.json")
+		if e = json.Unmarshal(b, &seed); e != nil {
+			return e
+		}
+		for _, p := range seed {
+			if _, e = tx.Exec("insert or ignore into terms(kind,name) values('category',?)", p.Category); e != nil {
+				return e
+			}
+			for _, tag := range p.Tags {
+				if _, e = tx.Exec("insert or ignore into terms(kind,name) values('tag',?)", tag); e != nil {
+					return e
+				}
+			}
+			p.Published = true
+			if e = savePost(tx, p, ""); e != nil {
+				return e
+			}
 		}
 	}
 	if version < 3 {
@@ -121,6 +132,17 @@ func SetPublication(db *sql.DB, ids []int, published bool) error {
 		return err
 	}
 	defer tx.Rollback()
+	if published {
+		var invalid bool
+		err = tx.QueryRow(`select exists(select 1 from posts where id in (select value from json_each(?))
+			and (select count(*) from post_tags where post=posts.id) not between 2 and 3)`, string(keys)).Scan(&invalid)
+		if err != nil {
+			return err
+		}
+		if invalid {
+			return Invalid
+		}
+	}
 	result, err := tx.Exec("update posts set published=? where id in (select value from json_each(?))", published, string(keys))
 	if err != nil {
 		return err

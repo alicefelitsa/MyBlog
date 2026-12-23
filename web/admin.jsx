@@ -103,14 +103,23 @@ function coverURL(kind) {
   return kind?.startsWith("/api/images/") ? kind : illustrations[kind];
 }
 const options = (names) => names.map((value) => ({ value, label: value }));
+function validTags(post) {
+  const count = new Set(post.Tags).size;
+  return count >= 2 && count <= 3 && count === post.Tags.length;
+}
+const tagHint = "请选择 2～3 个与正文相关的不同标签";
+
 function PublicationActions({ rows, api, reload, clear }) {
   function action(published) {
-    const ids = rows.filter(row => row.Published !== published).map(row => row.ID);
+    const changed = rows.filter(row => row.Published !== published);
+    const ids = changed.map(row => row.ID);
     const label = published ? "发布" : "转为草稿";
     function confirm() {
+      const invalid = published && changed.find(row => !validTags(row));
+      if (invalid) return Toast.warning(`《${invalid.Title}》${tagHint}`);
       Modal.confirm({
         title: published ? `确认发布 ${ids.length} 篇文章？` : `确认将 ${ids.length} 篇文章转为草稿？`,
-        content: published ? "发布后访客即可阅读这些文章。" : "转为草稿后，访客将无法查看这些文章。",
+        content: published ? "请逐篇确认标签与正文相关。发布后访客即可阅读这些文章。" : "转为草稿后，访客将无法查看这些文章。",
         okText: "确认" + label,
         onOk: async () => {
           if (await api("admin/posts/publication", "PUT", { IDs: ids, Published: published })) {
@@ -265,6 +274,7 @@ function Admin() {
   }
   async function save() {
     if (busy) return;
+    if (p.Published && !validTags(p)) return Toast.warning(tagHint);
     B(true);
     if (
       await api(
@@ -600,7 +610,7 @@ function Admin() {
               multiple
               prefix="标签"
               placeholder={
-                tags.length ? "选择一个或多个标签" : "可在标签管理中创建标签"
+                tags.length ? "选择 2～3 个相关标签" : "可在标签管理中创建标签"
               }
               {...field("Tags")}
               optionList={options(tags)}
