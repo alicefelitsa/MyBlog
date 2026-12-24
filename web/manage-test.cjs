@@ -277,6 +277,7 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(actual, [rows, "16px", "24px"]);
     }
     async function checkSettingsSpacing() {
+      await p.locator(".site-tabs").waitFor();
       await checkCardPadding();
       const spacing = await p.locator(".site-tabs").evaluate(tabs => {
         const card = tabs.closest(".semi-card-body");
@@ -1468,6 +1469,66 @@ const { chromium } = require("playwright-core"),
         assert.deepEqual(ids, [...ids].sort((a,b) => b-a));
       }
     }
+    // 独立标签页使用多页数据，避免改变后续管理操作的记录和筛选。
+    const lists = await b.newPage();
+    lists.setDefaultTimeout(5000);
+    await lists.goto(url + "/admin");
+    await lists.evaluate(jwt => sessionStorage.jwt = jwt, token);
+    const listSamples = Array.from({ length: 13 }, (_, i) => ({ ID: i + 1, Name: "示例" + i }));
+    await lists.route("**/api/admin/terms", route => route.fulfill({ json:
+      listSamples.flatMap(row => [ { ...row, Kind: "category" }, { ...row, ID: row.ID + 20, Kind: "tag" } ])
+    }));
+    await lists.route("**/api/admin/links", route => route.fulfill({ json:
+      listSamples.map(row => ({ ...link, ...row }))
+    }));
+    await lists.route("**/api/admin/comments", route => route.fulfill({ json:
+      listSamples.flatMap(row => [
+        { ...comment, ...row, Status: "approved", Body: "文章测试" },
+        { ...comment, ...row, ID: row.ID + 20, Post: -3, Status: "pending", Body: "留言测试" },
+      ])
+    }));
+    const listPages = lists.locator(".table-pages");
+    const listSearch = lists.getByPlaceholder("搜索昵称、评论或文章");
+    const filters = lists.locator(".workspace .semi-select:not(.table-pages *)");
+    for (const route of ["categories", "tags", "links", "media", "comments", "guestbook"]) {
+      await lists.goto(url + "/admin#" + route);
+      await lists.reload();
+      const keyword = { comments: "文章测试", guestbook: "留言测试" }[route];
+      const status = route === "comments" ? "已通过 · 13" : "待审核 · 13";
+      if (keyword) {
+        assert.equal(await listSearch.inputValue(), "");
+        if (route === "comments") {
+          await filters.first().click();
+          await lists.getByText("文章评论", { exact: true }).click();
+        }
+        await filters.last().click();
+        await lists.getByText(status, { exact: true }).click();
+        await listSearch.fill(keyword);
+      }
+      await listPages.getByText("共 13 条").waitFor();
+      await listPages.locator(".semi-select").click();
+      await lists.locator(".semi-page-select-dropdown .semi-select-option").filter({hasText:/10$/}).first().click();
+      await listPages.getByText("2", { exact: true }).click();
+      await lists.reload();
+      await listPages.getByText("共 13 条").waitFor();
+      assert.equal(await listPages.locator(".semi-page-item-active").innerText(), "2", route);
+      assert.equal(await lists.locator(".media-card, tbody tr[data-row-key]").count(), 3, route);
+      if (keyword) {
+        assert.equal(await listSearch.inputValue(), keyword);
+        await filters.last().getByText(status, { exact: true }).waitFor();
+        if (route === "comments") await filters.first().getByText("文章评论").waitFor();
+        await Promise.all([
+          lists.waitForResponse("**/api/admin/comments"),
+          lists.getByRole("button", { name: "刷新", exact: true }).click(),
+        ]);
+        assert.equal(await listPages.locator(".semi-page-item-active").innerText(), "2");
+        assert.equal(await listSearch.inputValue(), keyword);
+        await listSearch.fill("示例1");
+        await listPages.getByText("共 4 条").waitFor();
+        assert.equal(await listPages.locator(".semi-page-item-active").innerText(), "1");
+      }
+    }
+    await lists.close();
     await api("links/" + link.ID, "DELETE");
     for (let i = 0; i < 27; i++)
       await api("posts", "POST", {
@@ -1523,6 +1584,11 @@ const { chromium } = require("playwright-core"),
     const jump = pages.locator("input").first();
     await jump.fill("3");
     await jump.press("Enter");
+    assert.equal(await rows.count(), 7);
+    await p.reload();
+    await pages.getByText("共 27 条").waitFor();
+    assert.equal(await p.getByPlaceholder("搜索文章、分类或标签").inputValue(), "分页");
+    assert.equal(await pages.locator(".semi-page-item-active").innerText(), "3");
     assert.equal(await rows.count(), 7);
     await p.locator("thead .semi-checkbox").click();
     assert.ok(await draft.isDisabled());
@@ -1591,6 +1657,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("当前密码").fill(process.env.BLOG_PASS);
     await submitModal("确认修改");
     await p.locator(".login").waitFor();
+    assert.deepEqual(await p.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith("admin.list."))), []);
     assert.equal(
       (
         await p.request.get(url + "/api/admin/account", {

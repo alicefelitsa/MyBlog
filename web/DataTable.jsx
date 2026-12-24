@@ -1,5 +1,5 @@
 import { notifySuccess } from "./notifications.js";
-import React, { useState, useEffect } from "react";
+import React, { useState, useLayoutEffect } from "react";
 import { Table, Pagination, Card, Typography, Button, Modal, Checkbox } from "@douyinfe/semi-ui";
 
 const sizes = [10, 15, 20, 30, 50, 100];
@@ -68,10 +68,10 @@ export function DataTable({
     page,
     Math.max(1, Math.ceil(rows.length / pageSize)),
   );
-  useEffect(() => {
-    // Lists start empty while their request is in flight.
-    if (!rows.length) return;
-    if (current !== page) setPage(current);
+  useLayoutEffect(() => {
+    // 请求期间的空列表不能覆盖已保存的页码。数据减少时才修正越界页。
+    if (!rows.length || current === page) return;
+    setPage(current);
     if (storageKey) sessionStorage.setItem(storageKey, String(current));
   }, [current, page, rows.length, storageKey]);
   // Media already arrives in descending SQLite rowid order. Preserve dashboard rankings.
@@ -149,10 +149,13 @@ export function DataTable({
             showQuickJumper
             popoverPosition="top"
             onChange={(next, size) => {
+              if (storageKey) {
+                sessionStorage.setItem(storageKey, String(next));
+                sessionStorage.setItem(storageKey + "Size", String(size));
+              }
               select([]);
               setPage(next);
               setPageSize(size);
-              if (storageKey) sessionStorage.setItem(storageKey + "Size", String(size));
             }}
           />
         </div>
