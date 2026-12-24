@@ -211,6 +211,8 @@ const { chromium } = require("playwright-core"),
     await click("添加分类");
     const category = p.getByPlaceholder("分类名称");
     await category.fill("临时分类");
+    await checkFormModal();
+    assert.equal(await category.inputValue(), "临时分类");
     await click("确认添加");
     await p.locator("tr").filter({hasText:"临时分类"}).getByText("改名").click();
     assert.equal(await category.inputValue(), "临时分类");
@@ -919,7 +921,18 @@ const { chromium } = require("playwright-core"),
     assert.equal((await api("comments")).length, 0);
     await p.goto(url + "/admin");
     await click("友情链接");
+    async function checkFormModal() {
+      const modal = p.locator(".form-modal .semi-modal");
+      await modal.waitFor();
+      await modal.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      const box = await modal.boundingBox();
+      const height = p.viewportSize().height;
+      assert.ok(Math.abs(box.y - (12 + (height - 24 - box.height) / 3)) <= 1);
+      await p.mouse.click(4, 4);
+      assert.ok(await modal.isVisible());
+    }
     async function checkModalButtons() {
+      await checkFormModal();
       const buttons = p.locator(".semi-modal-footer button");
       await buttons.first().waitFor();
       assert.deepEqual(await buttons.evaluateAll(items => items.map(b => b.offsetHeight)), [32, 32]);

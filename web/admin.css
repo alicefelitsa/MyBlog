@@ -353,8 +353,13 @@ body .semi-modal-wrap .semi-modal {
   max-width: 100%;
   min-width: 0;
 }
-body .term-modal .semi-modal-wrap {
-  padding-bottom: calc(12px + clamp(0px, 20dvh - 60px, 160px));
+body .form-modal .semi-modal-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto 2fr;
+}
+body .form-modal .semi-modal-wrap .semi-modal {
+  grid-row: 2;
 }
 body .semi-modal-content {
   max-height: calc(100dvh - 24px);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import FormModal from "./FormModal.jsx";
 import {
   Avatar,
   Breadcrumb,
@@ -6,7 +7,6 @@ import {
   Typography,
   Button,
   Dropdown,
-  Modal,
   Input,
   Toast,
 } from "@douyinfe/semi-ui";
@@ -66,7 +66,7 @@ function Password({ api, account, logout, close }) {
     }
   }
   return (
-    <Modal
+    <FormModal
       visible
       title="修改密码"
       width="min(440px,94vw)"
@@ -104,7 +104,7 @@ function Password({ api, account, logout, close }) {
           新密码需 {account.minBytes}–72 字节。修改后所有设备都需要重新登录。
         </small>
       </form>
-    </Modal>
+    </FormModal>
   );
 }
 export default function Toolbar({

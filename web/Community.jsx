@@ -1,5 +1,6 @@
 import { DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
+import FormModal from "./FormModal.jsx";
 import {
   Button,
   Progress,
@@ -9,7 +10,6 @@ import {
   Input,
   TextArea,
   Tag,
-  Modal,
   Toast,
   Select,
 } from "@douyinfe/semi-ui";
@@ -353,7 +353,7 @@ export function Moderation({ api, board, posts }) {
         ]}
       />
       {replyTo && (
-        <Modal
+        <FormModal
           visible
           title={"回复 " + replyTo.Name}
           width="min(520px,94vw)"
@@ -370,7 +370,7 @@ export function Moderation({ api, board, posts }) {
             placeholder="以博主身份回复"
             maxLength={1000}
           />
-        </Modal>
+        </FormModal>
       )}
     </Card>
   );

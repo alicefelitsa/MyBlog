@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Button, Input, Modal, TextArea, Toast, Typography } from "@douyinfe/semi-ui";
+import { Button, Input, TextArea, Toast, Typography } from "@douyinfe/semi-ui";
+import FormModal from "./FormModal.jsx";
 import {
   IconBold, IconItalic, IconStrikeThrough, IconH2, IconH3, IconList,
   IconOrderedList, IconQuote, IconCode, IconLink, IconUndo, IconRedo,
@@ -172,10 +173,10 @@ export default function MarkdownEditor({ value, onChange, children, label = '正
         </div>
       )}
       {link !== null && (
-        <Modal visible title="编辑链接" width="min(440px,92vw)" onCancel={() => setLink(null)}
+        <FormModal visible title="编辑链接" width="min(440px,92vw)" onCancel={() => setLink(null)}
           onOk={saveLink} okText={link.trim() ? "确定" : "移除链接"}>
           <Input autoFocus size="large" placeholder="https://" value={link} onChange={setLink} onEnterPress={saveLink} />
-        </Modal>
+        </FormModal>
       )}
     </section>
   );

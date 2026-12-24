@@ -1,12 +1,12 @@
 import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
 import React, { useEffect, useState } from "react";
+import FormModal from "./FormModal.jsx";
 import {
   Button,
   Switch,
   Card,
   Input,
   TextArea,
-  Modal,
   Toast,
   InputNumber,
   Typography,
@@ -215,7 +215,7 @@ export function Friends({ api }) {
         ]}
       />
       {item && (
-        <Modal
+        <FormModal
           visible
           title={item.ID ? "编辑友链" : "新增友链"}
           width="min(540px,94vw)"
@@ -255,7 +255,7 @@ export function Friends({ api }) {
               公开展示
             </div>
           </div>
-        </Modal>
+        </FormModal>
       )}
     </Card>
   );

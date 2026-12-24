@@ -1,3 +1,4 @@
+import FormModal from "./FormModal.jsx";
 import { coverLabels, illustrations, randomCover } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
@@ -777,12 +778,10 @@ function Terms({ terms, posts, api, load, kind }) {
         ]}
       />
       {term && (
-        <Modal
+        <FormModal
           visible
           title={(term.ID ? "重命名" : "添加") + label}
-          className="term-modal"
           width="min(440px, 92vw)"
-          maskClosable={false}
           onCancel={() => !saving && setTerm(null)}
           onOk={save}
           okText={term.ID ? "保存" : "确认添加"}
@@ -800,7 +799,7 @@ function Terms({ terms, posts, api, load, kind }) {
             onChange={setName}
             onEnterPress={e => !e.nativeEvent.isComposing && save()}
           />
-        </Modal>
+        </FormModal>
       )}
     </Card>
   );
@@ -979,7 +978,7 @@ function Picker({ buttonText = "选择图片", images, pick, upload, label, curr
         {buttonText}
       </Button>
       {open && (
-        <Modal
+        <FormModal
           visible
           title={"选择图片 · " + label + (multiple ? "（可多选）" : "")}
           className="picker-modal"
@@ -1055,7 +1054,7 @@ function Picker({ buttonText = "选择图片", images, pick, upload, label, curr
           ) : (
             <p>图片库暂无图片，请先上传图片。</p>
           )}
-        </Modal>
+        </FormModal>
       )}
       {preview && (
         <ImagePreview
