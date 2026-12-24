@@ -64,8 +64,16 @@ func (h *Handlers) Social(x *gin.Context) {
 
 func (h *Handlers) SaveSocial(x *gin.Context) {
 	var o models.Options
-	if x.ShouldBindJSON(&o) != nil || len([]rune(o.BoardIntro)) > 500 || len([]rune(o.LinksIntro)) > 500 {
-		reject(x, 400, "页面介绍最多 500 字")
+	if x.ShouldBindJSON(&o) != nil {
+		reject(x, 400, "请检查互动设置")
+		return
+	}
+	if len([]rune(o.BoardIntro)) > 500 {
+		invalidField(x, "BoardIntro", "留言板介绍最多 500 字")
+		return
+	}
+	if len([]rune(o.LinksIntro)) > 500 {
+		invalidField(x, "LinksIntro", "友链页介绍最多 500 字")
 		return
 	}
 	finish(x, h.db, "update social set links=?,board=?,replies=?,review=?,boardReview=?,linksIntro=?,boardIntro=? where id=1", o.Links, o.Board, o.Replies, o.Review, o.BoardReview, o.LinksIntro, o.BoardIntro)
@@ -74,14 +82,24 @@ func (h *Handlers) SaveSocial(x *gin.Context) {
 func (h *Handlers) SaveLink(x *gin.Context) {
 	var f models.Friend
 	if x.ShouldBindJSON(&f) != nil {
-		reject(x, 400, "请检查表单和排序值")
+		reject(x, 400, "请检查友链表单格式和排序值")
 		return
 	}
 	f.Name = strings.TrimSpace(f.Name)
 	f.URL = strings.TrimSpace(f.URL)
 	f.Logo = strings.TrimSpace(f.Logo)
-	if f.Name == "" || len([]rune(f.Name)) > 60 || len([]rune(f.Description)) > 200 || !safeURL(f.URL) || (f.Logo != "" && (!safeURL(f.Logo) || !strings.HasPrefix(f.Logo, "https://"))) {
-		reject(x, 400, "请填写站点名称和完整网址，图标须使用 HTTPS 链接")
+	switch {
+	case f.Name == "" || len([]rune(f.Name)) > 60:
+		invalidField(x, "Name", "站点名称须为 1 至 60 字")
+		return
+	case !safeURL(f.URL):
+		invalidField(x, "URL", "请填写完整的 HTTP 或 HTTPS 网址，最多 2048 字节")
+		return
+	case len([]rune(f.Description)) > 200:
+		invalidField(x, "Description", "一句话介绍不能超过 200 字")
+		return
+	case f.Logo != "" && (!safeURL(f.Logo) || !strings.HasPrefix(f.Logo, "https://")):
+		invalidField(x, "Logo", "图标地址须使用完整的 HTTPS 链接，最多 2048 字节")
 		return
 	}
 	args := []any{f.Name, f.URL, f.Description, f.Logo, f.Priority, f.Enabled}

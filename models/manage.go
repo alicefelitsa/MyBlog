@@ -8,6 +8,8 @@ import (
 )
 
 var Invalid = errors.New("invalid")
+var InvalidCover = errors.New("invalid cover")
+var InvalidCategory = errors.New("invalid category")
 var Used = errors.New("used")
 var Duplicate = errors.New("duplicate")
 
@@ -104,14 +106,14 @@ func savePost(tx *sql.Tx, p Post, id string) error {
 	}
 	var e error
 	if !presetCover(p.Cover) && !validImage(tx, p.Cover) {
-		return Invalid
+		return InvalidCover
 	}
 	var exists bool
 	if e = tx.QueryRow("select exists(select 1 from terms where kind='category' and name=?)", p.Category).Scan(&exists); e != nil {
 		return e
 	}
 	if !exists {
-		return Invalid
+		return InvalidCategory
 	}
 	args := []any{p.Title, p.Category, p.Cover, p.Body, p.Date, p.Published}
 	var key int64

@@ -15,6 +15,11 @@ const { chromium } = require("playwright-core"),
     p.setDefaultTimeout(4000);
     const url = process.env.BLOG_URL;
     const click = (s) => p.getByText(s, { exact: true }).last().click();
+    // Semi 忽略 100ms 内的重复确认。让每次点击都进入表单校验。
+    async function submitModal(label) {
+      await p.waitForTimeout(120);
+      await click(label);
+    }
     async function checkCardPadding() {
       const sections = p.locator(".workspace .semi-card > :is(.semi-card-header, .semi-card-body)");
       await sections.first().waitFor();
@@ -52,6 +57,8 @@ const { chromium } = require("playwright-core"),
     }
     await p.goto(url + "/admin");
     await checkInputs(".login");
+    await click("登录");
+    await p.locator(".login .field-error").first().waitFor();
     await p.locator("input").last().fill(process.env.BLOG_PASS);
     await click("登录");
     await p.locator("tbody tr[data-row-key]").first().waitFor();
@@ -210,10 +217,13 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.getByPlaceholder("分类名称").count(), 0);
     await click("添加分类");
     const category = p.getByPlaceholder("分类名称");
+    await category.fill("全部");
+    await click("确认添加");
+    await p.getByText("分类名称不能为“全部”").waitFor();
     await category.fill("临时分类");
     await checkFormModal();
     assert.equal(await category.inputValue(), "临时分类");
-    await click("确认添加");
+    await submitModal("确认添加");
     await p.locator("tr").filter({hasText:"临时分类"}).getByText("改名").click();
     assert.equal(await category.inputValue(), "临时分类");
     await category.fill("新分类");
@@ -350,6 +360,9 @@ const { chromium } = require("playwright-core"),
     await checkBorder(".settings .semi-input-textarea-wrapper");
     await checkInputs(".settings");
     await p.getByPlaceholder("站点名称").fill("测试站点");
+    await p.getByLabel("站点域名").fill("https://example.org/path");
+    await click("保存设置");
+    await p.locator(".settings .field-error").filter({hasText:"站点域名"}).waitFor();
     await p.getByLabel("站点域名").fill(" Blog.Example.com/ ");
     const homeSize = p.getByPlaceholder("1 至 100 篇，默认 12 篇");
     assert.equal(await homeSize.inputValue(), "12");
@@ -940,10 +953,34 @@ const { chromium } = require("playwright-core"),
     await click("新增友链");
     await checkInputs(".semi-modal");
     await checkModalButtons();
+    const linkViewport = p.viewportSize();
+    await p.setViewportSize({width:393, height:852});
+    let linkRequests = 0;
+    const countLink = req => {
+      if (req.method() === "POST" && req.url().endsWith("/api/admin/links")) linkRequests++;
+    };
+    p.on("request", countLink);
+    const linkErrors = p.locator(".semi-modal .field-error");
+    for (let i = 0; i < 4; i++) await submitModal("保存友链");
+    assert.deepEqual(await linkErrors.allTextContents(), ["请填写站点名称", "请填写网站地址"]);
     await p.getByPlaceholder("站点名称").fill("测试朋友");
+    await p.getByPlaceholder("网站地址").fill("example.org");
+    const logoInput = p.getByPlaceholder("图标地址（可选 HTTPS）");
+    await logoInput.fill("http://example.org/logo.png");
+    await submitModal("保存友链");
+    assert.deepEqual(await linkErrors.allTextContents(), [
+      "请填写以 http:// 或 https:// 开头的完整网址", "图标地址须使用完整的 HTTPS 链接",
+    ]);
+    assert.equal(linkRequests, 0);
+    assert.equal(await p.locator(".semi-toast-error").count(), 0);
+    await logoInput.fill("");
     await p.getByPlaceholder("网站地址").fill("https://example.org/");
-    await click("保存友链");
+    assert.equal(await linkErrors.count(), 0);
+    await p.setViewportSize(linkViewport);
+    await submitModal("保存友链");
     await p.getByText("测试朋友 ↗").waitFor();
+    assert.equal(linkRequests, 1);
+    p.off("request", countLink);
     await reader.goto(url + "/links");
     await reader.locator(".friends a").waitFor();
     assert.equal(
@@ -1409,7 +1446,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("新密码", { exact: true }).fill(next);
     await p.getByPlaceholder("确认新密码").fill(next);
     await click("确认修改");
-    await p.getByText("当前密码不正确").waitFor();
+    await p.locator(".field-error").filter({hasText:"当前密码不正确"}).waitFor();
     await p.getByPlaceholder("当前密码").fill(process.env.BLOG_PASS);
     await click("确认修改");
     await p.locator(".login").waitFor();

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
+import { notifyError, useFields } from "./validation.jsx";
 import {
   Avatar,
   Breadcrumb,
@@ -43,22 +44,24 @@ function PostSummary({ posts }) {
 }
 
 function Password({ api, account, logout, close }) {
+  const fields = useFields();
   const [form, F] = useState({ Current: "", Next: "", Repeat: "" }),
     [busy, B] = useState(false);
   const size = new TextEncoder().encode(form.Next).length;
   async function submit() {
     if (busy) return;
-    if (!form.Current) return Toast.error("请输入当前密码");
-    if (!form.Next.trim() || size < account.minBytes || size > 72)
-      return Toast.error("请检查新密码长度及内容");
-    if (form.Next !== form.Repeat) return Toast.error("两次输入的新密码不一致");
-    if (form.Next === form.Current)
-      return Toast.error("新密码不能与当前密码相同");
+    if (!fields.check({
+      Current: !form.Current && "请输入当前密码",
+      Next: !form.Next.trim() ? "请输入新密码" : size < account.minBytes || size > 72
+        ? `新密码长度须为 ${account.minBytes} 至 72 字节`
+        : form.Next === form.Current && "新密码不能与当前密码相同",
+      Repeat: !form.Repeat ? "请再次输入新密码" : form.Next !== form.Repeat && "两次输入的新密码不一致",
+    })) return;
     B(true);
     const ok = await api("admin/password", "PUT", {
       Current: form.Current,
       Next: form.Next,
-    });
+    }, (message, _, status) => fields.server(message, status === 403 ? "Current" : "Next"));
     B(false);
     if (ok) {
       logout();
@@ -87,18 +90,20 @@ function Password({ api, account, logout, close }) {
           ["Next", "新密码"],
           ["Repeat", "确认新密码"],
         ].map(([key, label]) => (
-          <Input
-            size="large"
-            key={key}
-            placeholder={label}
-            mode="password"
-            autoComplete={
-              key === "Current" ? "current-password" : "new-password"
-            }
-            value={form[key]}
-            onChange={(v) => F({ ...form, [key]: v })}
-            onEnterPress={submit}
-          />
+          <div key={key}>
+            <Input
+              size="large"
+              placeholder={label}
+              mode="password"
+              autoComplete={
+                key === "Current" ? "current-password" : "new-password"
+              }
+              value={form[key]}
+              onChange={(v) => { fields.clear(key, key === "Next" ? "Repeat" : key); F({ ...form, [key]: v }); }}
+              onEnterPress={event => { event.preventDefault(); submit(); }}
+            />
+            {fields.error(key)}
+          </div>
         ))}
         <small>
           新密码需 {account.minBytes}–72 字节。修改后所有设备都需要重新登录。
@@ -133,7 +138,7 @@ export default function Toolbar({
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      Toast.warning("当前浏览器不支持全屏或已限制此操作");
+      notifyError("当前浏览器不支持全屏或已限制此操作");
     }
   }
   const mode = dark ? "切换浅色模式" : "切换深色模式",

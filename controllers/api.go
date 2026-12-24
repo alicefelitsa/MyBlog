@@ -108,15 +108,36 @@ func (h *Handlers) SetPublication(x *gin.Context) {
 
 func (h *Handlers) SavePost(x *gin.Context) {
 	var p models.Post
-	if x.ShouldBindJSON(&p) != nil || strings.TrimSpace(p.Title) == "" || strings.TrimSpace(p.Category) == "" || strings.TrimSpace(p.Body) == "" {
+	if x.ShouldBindJSON(&p) != nil {
 		x.Status(400)
+		return
+	}
+	if strings.TrimSpace(p.Title) == "" {
+		invalidField(x, "Title", "请填写文章标题")
+		return
+	}
+	if strings.TrimSpace(p.Body) == "" {
+		invalidField(x, "Body", "请填写文章正文")
+		return
+	}
+	if strings.TrimSpace(p.Category) == "" {
+		invalidField(x, "Category", "请选择有效分类")
 		return
 	}
 	if _, e := time.Parse("2006-01-02", p.Date); e != nil {
-		x.Status(400)
+		invalidField(x, "Date", "请选择有效日期")
 		return
 	}
-	respond(x, true, models.Save(h.db, p, x.Param("id")))
+	switch err := models.Save(h.db, p, x.Param("id")); err {
+	case models.InvalidCategory:
+		invalidField(x, "Category", "分类不存在，请重新选择")
+	case models.InvalidCover:
+		invalidField(x, "Cover", "封面不存在，请重新选择")
+	case models.Invalid:
+		invalidField(x, "Tags", "请重新选择有效标签，公开发布需 2～3 个不同标签")
+	default:
+		respond(x, true, err)
+	}
 }
 
 func (h *Handlers) DeletePost(x *gin.Context) {

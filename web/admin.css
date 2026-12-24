@@ -1,3 +1,17 @@
+.field-error {
+  color: var(--semi-color-danger);
+  font-size: 13px;
+  line-height: 20px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.article-form .field-control {
+  flex: 1;
+  min-width: min(185px, 100%);
+}
+.article-form .field-control > * {
+  width: 100%;
+}
 body {
   --field-border: color-mix(
     in srgb,

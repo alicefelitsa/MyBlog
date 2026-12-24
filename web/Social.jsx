@@ -1,6 +1,7 @@
 import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
 import React, { useEffect, useState } from "react";
 import FormModal from "./FormModal.jsx";
+import { friendErrors, textError, useFields } from "./validation.jsx";
 import {
   Button,
   Switch,
@@ -14,6 +15,7 @@ import {
   Spin,
 } from "@douyinfe/semi-ui";
 export function SocialSettings({ api }) {
+  const fields = useFields();
   const [saved, setSaved] = useState(null);
   const [data, setData] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -24,11 +26,18 @@ export function SocialSettings({ api }) {
     });
   }, []);
   if (!data) return <Spin />;
-  const change = (k) => (v) => setData((old) => ({ ...old, [k]: v }));
+  const change = (k) => (v) => {
+    fields.clear(k);
+    setData((old) => ({ ...old, [k]: v }));
+  };
   async function save() {
+    if (saving || !fields.check({
+      BoardIntro: textError(data.BoardIntro, "留言板介绍", 500),
+      LinksIntro: textError(data.LinksIntro, "友链页介绍", 500),
+    })) return;
     setSaving(true);
     try {
-      if (await api("admin/social", "PUT", data)) {
+      if (await api("admin/social", "PUT", data, fields.server)) {
         setSaved(data);
         Toast.success("互动设置已保存");
       }
@@ -91,6 +100,7 @@ export function SocialSettings({ api }) {
                 onChange={change(k)}
                 placeholder={name}
               />
+              {fields.error(k)}
             </div>
           ))}
         </div>
@@ -99,7 +109,7 @@ export function SocialSettings({ api }) {
         <Button theme="solid" loading={saving} onClick={save}>
           保存互动设置
         </Button>
-        <Button disabled={saving} onClick={() => setData(saved)}>
+        <Button disabled={saving} onClick={() => { fields.clear(); setData(saved); }}>
           撤销更改
         </Button>
       </div>
@@ -107,6 +117,8 @@ export function SocialSettings({ api }) {
   );
 }
 export function Friends({ api }) {
+  const fields = useFields();
+  const [saving, setSaving] = useState(false);
   const [items, S] = useState([]),
     [item, E] = useState(null);
   async function load() {
@@ -117,15 +129,16 @@ export function Friends({ api }) {
     load();
   }, []);
   async function save() {
-    if (!Number.isSafeInteger(Number(item.Priority)))
-      return Toast.error("排序值应为整数");
-    if (
-      await api(
-        "admin/links" + (item.ID ? "/" + item.ID : ""),
-        item.ID ? "PUT" : "POST",
-        { ...item, Priority: Number(item.Priority) },
-      )
-    ) {
+    if (saving || !fields.check(friendErrors(item))) return;
+    setSaving(true);
+    const result = await api(
+      "admin/links" + (item.ID ? "/" + item.ID : ""),
+      item.ID ? "PUT" : "POST",
+      { ...item, Priority: Number(item.Priority) },
+      fields.server,
+    );
+    setSaving(false);
+    if (result) {
       Toast.success("友链已保存");
       E(null);
       load();
@@ -219,7 +232,8 @@ export function Friends({ api }) {
           visible
           title={item.ID ? "编辑友链" : "新增友链"}
           width="min(540px,94vw)"
-          onCancel={() => E(null)}
+          onCancel={() => { if (!saving) { fields.clear(); E(null); } }}
+          confirmLoading={saving}
           onOk={save}
           okText="保存友链"
         >
@@ -230,23 +244,28 @@ export function Friends({ api }) {
               ["Description", "一句话介绍", 200],
               ["Logo", "图标地址（可选 HTTPS）", 2048],
             ].map(([k, label, n]) => (
-              <Input
-                size="large"
-                key={k}
-                prefix={label}
-                placeholder={label}
-                maxLength={n}
-                value={String(item[k])}
-                onChange={(v) => E({ ...item, [k]: v })}
-              />
+              <div key={k}>
+                <Input
+                  size="large"
+                  prefix={label}
+                  placeholder={label}
+                  maxLength={n}
+                  value={String(item[k])}
+                  onChange={(v) => { fields.clear(k); E({ ...item, [k]: v }); }}
+                />
+                {fields.error(k)}
+              </div>
             ))}
-            <InputNumber
-              prefix="排序值"
-              size="large"
-              precision={0}
-              value={item.Priority}
-              onChange={(v) => E({ ...item, Priority: v })}
-            />
+            <div>
+              <InputNumber
+                style={{ width: "100%" }}
+                prefix="排序值"
+                size="large"
+                value={item.Priority}
+                onChange={(v) => { fields.clear("Priority"); E({ ...item, Priority: v }); }}
+              />
+              {fields.error("Priority")}
+            </div>
             <div className="flex">
               <Switch
                 checked={item.Enabled}

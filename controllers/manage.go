@@ -19,6 +19,10 @@ import (
 
 func reject(x *gin.Context, status int, msg string) { x.JSON(status, gin.H{"message": msg}) }
 
+func invalidField(x *gin.Context, field, message string) {
+	x.JSON(400, gin.H{"field": field, "message": message})
+}
+
 func respond(x *gin.Context, data any, e error) {
 	switch e {
 	case nil:
@@ -71,13 +75,13 @@ func (h *Handlers) SaveSite(x *gin.Context) {
 		v = strings.TrimSpace(v)
 		data[k] = v
 		if limits[k] == 0 || len([]rune(v)) > limits[k] {
-			reject(x, 400, "字段过长或不支持")
+			invalidField(x, k, "字段过长或不支持")
 			return
 		}
 	}
 	origin, valid := siteOrigin(data["domain"])
 	if !valid {
-		reject(x, 400, "请填写有效的站点域名，如 https://blog.example.com，不含路径或参数")
+		invalidField(x, "domain", "请填写有效的站点域名，如 https://blog.example.com，不含路径或参数")
 		return
 	}
 	data["domain"] = origin
@@ -88,30 +92,38 @@ func (h *Handlers) SaveSite(x *gin.Context) {
 		}
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 100 {
-			reject(x, 400, label+"每页文章数须为 1 至 100 的整数")
+			invalidField(x, key, label+"每页文章数须为 1 至 100 的整数")
 			return
 		}
 		data[key] = strconv.Itoa(n)
 	}
-	if data["title"] == "" || data["name"] == "" {
-		reject(x, 400, "站点名称和昵称不能为空")
+	if data["title"] == "" {
+		invalidField(x, "title", "请填写站点名称")
+		return
+	}
+	if data["name"] == "" {
+		invalidField(x, "name", "请填写昵称")
 		return
 	}
 	if v := data["email"]; v != "" {
 		addr, e := mail.ParseAddress(v)
 		if e != nil || addr.Address != v {
-			reject(x, 400, "邮箱格式不正确")
+			invalidField(x, "email", "邮箱格式不正确")
 			return
 		}
 	}
 	if v := data["github"]; v != "" {
 		u, e := url.Parse(v)
 		if e != nil || u.Scheme != "https" || u.Hostname() == "" {
-			reject(x, 400, "请填写完整的 HTTPS 链接")
+			invalidField(x, "github", "请填写完整的 HTTPS 链接")
 			return
 		}
 	}
-	respond(x, data, models.SaveSite(h.db, data))
+	if err := models.SaveSite(h.db, data); err == models.Invalid {
+		invalidField(x, "avatar", "头像不存在，请重新选择")
+	} else {
+		respond(x, data, err)
+	}
 }
 
 func (h *Handlers) Terms(x *gin.Context) {
