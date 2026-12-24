@@ -48,7 +48,10 @@ export function Dashboard({ api, moderate }) {
     periods.find(item => item.label === history.state?.statsPeriod) ?? periods[0]
   ),
     [stats, S] = useState(null),
-    [metric, M] = useState("PV"),
+    [metric, setMetric] = useState(() => {
+      const saved = history.state?.statsMetric;
+      return Object.keys(metrics).includes(saved) ? saved : "PV";
+    }),
     [refresh, R] = useState(0);
   useEffect(() => {
     let live = true;
@@ -114,9 +117,13 @@ export function Dashboard({ api, moderate }) {
               {Object.entries(metrics).map(([key, label]) => (
                 <Button
                   key={key}
+                  aria-pressed={metric === key}
                   type={metric === key ? "primary" : "tertiary"}
                   theme={metric === key ? "light" : "borderless"}
-                  onClick={() => M(key)}
+                  onClick={() => {
+                    history.replaceState({ ...history.state, statsMetric: key }, "");
+                    setMetric(key);
+                  }}
                 >
                   {label}
                 </Button>

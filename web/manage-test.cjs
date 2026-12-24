@@ -876,8 +876,14 @@ const { chromium } = require("playwright-core"),
       await p.locator(`.traffic-chart[aria-label="浏览量 · ${label}"] canvas`).waitFor();
       await p.getByText(day.Trend[0].Day + " · 北京时间", { exact: true }).waitFor();
     }
-    for (const [label, days, offset] of [["昨日", 1, 1], ["近 7 天", 7, 0], ["近 30 天", 30, 0], ["今日", 1, 0]]) {
-      const chart = p.locator(`.traffic-chart[aria-label="浏览量 · ${label}"] canvas`);
+    for (const [label, days, offset, metric] of [
+      ["昨日", 1, 1, "独立访客"],
+      ["近 7 天", 7, 0, "文章阅读"],
+      ["近 30 天", 30, 0, "独立访客"],
+      ["今日", 1, 0, "浏览量"],
+    ]) {
+      await p.getByRole("button", { name: metric, exact: true }).click();
+      const chart = p.locator(`.traffic-chart[aria-label="${metric} · ${label}"] canvas`);
       if (label !== "昨日") await click(label);
       await chart.waitFor();
       for (const reload of [() => click("刷新"), () => p.reload()]) {
@@ -887,6 +893,7 @@ const { chromium } = require("playwright-core"),
         ]);
         assert.ok(response.url().endsWith(`stats?days=${days}&offset=${offset}`));
         await p.getByRole("button", { name: label, exact: true, pressed: true }).waitFor();
+        await p.getByRole("button", { name: metric, exact: true, pressed: true }).waitFor();
         await chart.waitFor();
       }
     }
