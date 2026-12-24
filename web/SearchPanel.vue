@@ -126,7 +126,7 @@ small, .filters { margin-top: 16px; }
 .hits span { color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .quick .hits { overflow: auto; overscroll-behavior: contain; }
 .quick .hits a { justify-content: space-between; padding: 12px 0; }
-.quick strong { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick strong { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quick svg { flex-shrink: 0; }
 .all { justify-content: center; padding-top: 12px; font-weight: bold; font-size: 15px; }
 a:hover, .history button:hover { color: #df5577; }

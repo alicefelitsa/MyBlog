@@ -13,9 +13,8 @@ html:has(.page) {
   --line: #dedad5;
   background: var(--paper);
   color: var(--ink);
-  font:
-    16px "Microsoft YaHei",
-    sans-serif;
+  --text-font: "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 400 16px var(--text-font);
   min-height: 100vh;
   padding: 0 5%;
   overflow-wrap: anywhere;
@@ -87,7 +86,7 @@ svg {
   display: block;
 }
 .brand {
-  font: 600 34px Fredoka;
+  font: 600 34px Fredoka, var(--text-font);
   letter-spacing: -1.5px;
   gap: 9px;
 }
@@ -100,7 +99,7 @@ nav {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  font-weight: bold;
+  font-weight: 600;
 }
 nav a {
   position: relative;
@@ -162,7 +161,7 @@ p {
   margin: 0;
 }
 .hero h1 {
-  font: 600 min(5.6vw, 74px)/1.1 Fredoka;
+  font: 600 min(5.6vw, 74px)/1.1 Fredoka, var(--text-font);
   letter-spacing: -0.035em;
 }
 .hero span {
@@ -450,7 +449,7 @@ pre {
   font-size: 17px;
   border-bottom: 1px solid var(--line);
 }
-.archive-title { font-weight: 600; line-height: 1.7; }
+.archive-title { font-weight: 700; line-height: 1.7; }
 .archive-category {
   position: relative;
   z-index: 1;
@@ -663,6 +662,7 @@ input {
   border-bottom: 1px dashed var(--muted);
 }
 .story-lead h1 {
+  font-weight: 700;
   font-size: clamp(28px, 3vw, 40px);
   line-height: 1.38;
   text-wrap: wrap;
@@ -713,6 +713,7 @@ input {
   line-height: 1.8;
 }
 .story .body p { margin-block: 16px; }
+.story .body :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
 .story .body h2 {
   margin: 1.25em 0 .55em;
   line-height: 1.5;
@@ -805,7 +806,6 @@ input {
   background: #ffb2c5;
   color: #301e26;
   box-shadow: inset 0 0 0 1.5px #301e26;
-  font-weight: 700;
 }
 @media (max-width: 540px) {
   .taglist { gap: 6px; }

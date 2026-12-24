@@ -628,6 +628,16 @@ const { chromium } = require("playwright-core"),
     await api("media/" + src.split("/").pop(), "DELETE", undefined, 409);
     await p.goto(url);
     await p.locator(".post-pages").waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    const fontURLs = await p.evaluate(() => performance.getEntriesByType("resource")
+      .map(entry => entry.name).filter(name => name.endsWith(".woff2")));
+    assert.ok(fontURLs.some(name => name.includes("noto-sans-sc")));
+    assert.ok(fontURLs.every(name => name.startsWith(new URL(url).origin + "/assets/")));
+    const fontResponse = await p.request.get(fontURLs.find(name => name.includes("noto-sans-sc")));
+    assert.equal(fontResponse.status(), 200);
+    assert.match(fontResponse.headers()["cache-control"], /max-age=31536000, immutable/);
+    assert.equal(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontWeight), "600");
+    assert.ok(await p.locator(".brand").evaluate(el => getComputedStyle(el).fontFamily.startsWith("Fredoka")));
     assert.equal(await p.locator(".card").count(), 3);
     const edges = p.locator(".post-pages .page-edge");
     assert.equal(await edges.first().isDisabled(), true);
@@ -675,6 +685,24 @@ const { chromium } = require("playwright-core"),
     await p.getByText(/评论已提交/).waitFor();
     const postURL = p.url();
     async function checkArticleText(tab, size) {
+      await tab.locator(".story .body > p").first().waitFor();
+      await tab.evaluate(() => document.fonts.ready);
+      const font = await tab.evaluate(() => {
+        const title = getComputedStyle(document.querySelector(".story-lead h1"));
+        const body = getComputedStyle(document.querySelector(".story .body > p"));
+        return [title.fontWeight, body.fontWeight, title.fontFamily, body.fontFamily];
+      });
+      assert.deepEqual(font.slice(0, 2), ["700", "400"]);
+      assert.ok(font.slice(2).every(name => name.startsWith('"Noto Sans SC Variable"')));
+      const session = await tab.context().newCDPSession(tab);
+      await session.send("DOM.enable");
+      await session.send("CSS.enable");
+      const { root } = await session.send("DOM.getDocument");
+      const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: ".story .body > p" });
+      const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+      await session.detach();
+      assert.ok(fonts.some(f => f.isCustomFont && f.familyName.includes("Noto Sans SC") && f.glyphCount > 0),
+        JSON.stringify(fonts));
       const text = await tab.locator(".story .body > p").first().evaluate(el => {
         const css = getComputedStyle(el);
         return [css.fontSize, parseFloat(css.lineHeight), css.marginBottom,
