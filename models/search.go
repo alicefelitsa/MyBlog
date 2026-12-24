@@ -30,7 +30,7 @@ func Search(ctx context.Context, db *sql.DB, query string, category, page int, q
 	result := SearchResult{Items: []SearchHit{}, Categories: []SearchCategory{}}
 	limit := 10
 	if quick {
-		limit = 5
+		limit = 8
 		page = 1
 	}
 	tx, err := db.BeginTx(ctx, nil)

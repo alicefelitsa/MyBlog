@@ -40,7 +40,7 @@ func TestSearch(t *testing.T) {
 		return v
 	}
 	v := search("needle", 0, 1, true)
-	if v.Total != 13 || len(v.Items) != 5 || v.Items[0].ID != title || v.Items[1].ID != tag || v.Items[2].ID != cat {
+	if v.Total != 13 || len(v.Items) != 8 || v.Items[0].ID != title || v.Items[1].ID != tag || v.Items[2].ID != cat {
 		t.Fatal(v)
 	}
 	if v = search("needle", 0, 99, false); v.Page != 2 || len(v.Items) != 3 {

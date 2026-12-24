@@ -1084,8 +1084,21 @@ const { chromium } = require("playwright-core"),
       assert.ok(await visitor.locator(".brand").innerText());
     };
     await visitor.getByRole("button", { name: "搜索", exact: true }).click();
+    await visitor.route("**/api/search?*quick=1", route => route.fulfill({ json: {
+      Total: 36, Items: Array.from({ length: 8 }, (_, i) => ({ ID: i + 1, Title: "Go 示例 " + i })),
+    } }), { times: 1 });
+    await visitor.locator("dialog input").fill("Go");
+    const quickHits = visitor.locator("dialog .hits");
+    await quickHits.locator("a").nth(7).waitFor();
+    assert.ok(await quickHits.evaluate(el => el.scrollHeight === el.clientHeight));
+    const desktopSize = visitor.viewportSize();
+    await visitor.setViewportSize({ width: 390, height: 560 });
+    assert.ok(await quickHits.evaluate(el => el.scrollHeight > el.clientHeight));
+    await quickHits.locator("a").last().scrollIntoViewIfNeeded();
+    assert.ok(await quickHits.evaluate(el => el.scrollTop > 0 && el.closest("dialog").scrollTop === 0));
+    await visitor.setViewportSize(desktopSize);
     await visitor.locator("dialog input").fill("验证文章");
-    await visitor.locator("dialog .hits a").first().click();
+    await quickHits.getByText("验证文章", { exact: true }).first().click();
     await visitor.locator(".story h1").waitFor();
     await visitor.locator("dialog").waitFor({ state: "hidden" });
     await visitor.evaluate(() => location.hash = "section-1");
