@@ -55,7 +55,7 @@ export function Dashboard({ api, moderate }) {
     [refresh, R] = useState(0);
   useEffect(() => {
     let live = true;
-    S(null);
+    if (!refresh) S(null);
     api(`admin/stats?days=${period.days}&offset=${period.offset}`).then((v) => {
       if (!live) return;
       S(v || false);

@@ -3,6 +3,7 @@ import FormModal from "./FormModal.jsx";
 import { imageError, siteErrors, textError, checkFields } from "./validation.jsx";
 import { coverLabels, illustrations, randomCover } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
+import { useAdminScroll } from "./useAdminScroll.js";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -186,6 +187,7 @@ function Admin() {
     [site, S] = useState(null),
     [q, Q] = useListFilter("posts", "search", ""),
     [busy, B] = useState(false);
+  useAdminScroll(token ? routes[page] : "login");
   function go(index) {
     setMenuOpen(false);
     location.hash = routes[index];
@@ -1213,7 +1215,7 @@ function BackupPanel({ api }) {
 
 function Settings({ site, S, api, profile, library }) {
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState("general");
+  const [tab, setTab] = useState(() => history.state?.siteTab === "backup" ? "backup" : "general");
   const [data, D] = useState(site);
   const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
   const field = (k, v) => {
@@ -1337,7 +1339,10 @@ function Settings({ site, S, api, profile, library }) {
   return (
     <Card className="settings-card">
       {profile ? <div className="settings-scroll">{form}</div> : (
-        <Tabs activeKey={tab} onChange={setTab} className="site-tabs">
+        <Tabs activeKey={tab} onChange={next => {
+          history.replaceState({ ...history.state, siteTab: next }, "");
+          setTab(next);
+        }} className="site-tabs">
           <TabPane itemKey="general" tab="基本设置">{form}</TabPane>
           <TabPane itemKey="backup" tab="备份与恢复">
             <BackupPanel api={api} />

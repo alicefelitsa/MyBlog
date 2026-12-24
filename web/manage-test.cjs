@@ -85,6 +85,23 @@ const { chromium } = require("playwright-core"),
       const box = await p.locator(selector).first().boundingBox();
       return box.y + box.height / 2;
     };
+    async function checkAdminScroll(tab, selector, horizontal = false) {
+      const area = tab.locator(selector);
+      await area.waitFor();
+      await tab.waitForFunction(selector => {
+        const el = document.querySelector(selector);
+        return el && el.scrollHeight > el.clientHeight && el.clientHeight > 0;
+      }, selector);
+      await tab.evaluate(() => document.fonts.ready);
+      const position = await area.evaluate((el, horizontal) => {
+        el.scrollTo(horizontal ? 105 : 0, 95);
+        return [el.scrollLeft, el.scrollTop];
+      }, horizontal);
+      assert.ok(position[1] > 0 && (!horizontal || position[0] > 0), tab.url() + " " + selector + " " + position);
+      await tab.reload();
+      await tab.waitForLoadState("networkidle");
+      assert.deepEqual(await area.evaluate(el => [el.scrollLeft, el.scrollTop]), position, selector);
+    }
     const home = await p.locator(".home-label").boundingBox();
     const slash = await p.locator(".crumbs .semi-breadcrumb-separator").first().boundingBox();
     const current = await p.locator(".crumbs .semi-typography").boundingBox();
@@ -138,6 +155,8 @@ const { chromium } = require("playwright-core"),
       assert.equal(top.height, width > 1140 ? 57 : 93);
       const position = width > 760 ? await p.locator("aside").boundingBox() : null;
       const scroll = p.locator(".table-scroll");
+      await checkAdminScroll(p, ".table-scroll", width === 390);
+      await scroll.evaluate(el => el.scrollTo(0, 0));
       const head = await scroll.locator("thead").boundingBox();
       assert.equal(head.y, (await scroll.boundingBox()).y, "表头必须紧贴滚动区域顶部");
       await scroll.hover();
@@ -182,7 +201,7 @@ const { chromium } = require("playwright-core"),
         await p.locator(".route-stats").click();
         await p.locator(".traffic-chart canvas").waitFor();
         assert.equal(await panel.evaluate((el) => el.scrollTop), 0);
-        await p.reload();
+        await checkAdminScroll(p, ".workspace");
         await p.locator(".traffic-chart canvas").waitFor();
         assert.equal(
           await p.locator(".crumbs .semi-typography").innerText(),
@@ -343,6 +362,8 @@ const { chromium } = require("playwright-core"),
     }
     await click("站点设置");
     await checkSettingsSpacing();
+    await p.setViewportSize({ width: 1320, height: 650 });
+    await checkAdminScroll(p, ".site-tabs .semi-tabs-content");
     await p.getByPlaceholder("站点名称").fill("切换时保留");
     await checkTabScroll(1320, 650);
     await click("备份与恢复");
@@ -374,6 +395,8 @@ const { chromium } = require("playwright-core"),
     await click("确认恢复");
     await p.locator(".semi-toast-success").filter({hasText:"恢复成功"}).waitFor();
     await Promise.all([p.waitForEvent("load"), click("刷新后台")]);
+    await p.getByText("一键恢复", { exact: true }).waitFor();
+    await click("基本设置");
     await p.getByPlaceholder("站点名称").waitFor();
     await checkArea("站点描述", 5);
     await checkBorder(".settings .semi-input-textarea-wrapper");
@@ -1262,6 +1285,9 @@ const { chromium } = require("playwright-core"),
     await checkArea("留言板介绍", 3);
     await checkArea("友链页介绍", 3);
     await checkFixedActions("友链页介绍", 2);
+    await p.setViewportSize({ width: 390, height: 560 });
+    await checkAdminScroll(p, ".settings-scroll");
+    await p.setViewportSize({ width: 1320, height: 900 });
     const boardIntro = p.getByPlaceholder("留言板介绍");
     const linksIntro = p.getByPlaceholder("友链页介绍");
     const boardSwitch = p.locator(".settings .semi-switch").nth(2);
@@ -1500,12 +1526,17 @@ const { chromium } = require("playwright-core"),
         if (route === "comments") {
           await filters.first().click();
           await lists.getByText("文章评论", { exact: true }).click();
+          await filters.first().getByText("文章评论", { exact: true }).waitFor();
         }
         await filters.last().click();
         await lists.getByText(status, { exact: true }).click();
+        await filters.last().getByText(status, { exact: true }).waitFor();
         await listSearch.fill(keyword);
       }
-      await listPages.getByText("共 13 条").waitFor();
+      await listPages.getByText("共 13 条", { exact: true }).waitFor();
+      await lists.setViewportSize({ width: 920, height: 480 });
+      await lists.locator(".media-card, tbody tr[data-row-key]").nth(12).waitFor();
+      await checkAdminScroll(lists, ".table-scroll");
       await listPages.locator(".semi-select").click();
       await lists.locator(".semi-page-select-dropdown .semi-select-option").filter({hasText:/10$/}).first().click();
       await listPages.getByText("2", { exact: true }).click();
