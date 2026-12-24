@@ -44,7 +44,9 @@ const periods = [
   { label: "近 30 天", days: 30, offset: 0 },
 ];
 export function Dashboard({ api, moderate }) {
-  const [period, setPeriod] = useState(periods[0]),
+  const [period, setPeriod] = useState(() =>
+    periods.find(item => item.label === history.state?.statsPeriod) ?? periods[0]
+  ),
     [stats, S] = useState(null),
     [metric, M] = useState("PV"),
     [refresh, R] = useState(0);
@@ -68,13 +70,17 @@ export function Dashboard({ api, moderate }) {
             key={item.label}
             aria-pressed={period === item}
             theme={period === item ? "solid" : "light"}
-            onClick={() => { setPeriod(item); R(0); }}
+            onClick={() => {
+              history.replaceState({ ...history.state, statsPeriod: item.label }, "");
+              setPeriod(item);
+              R(0);
+            }}
           >
             {item.label}
           </Button>
         ))}
         <small>{period.days === 1 ? stats?.Trend?.[0]?.Day || period.label : "含今天"} · 北京时间</small>
-        <Button onClick={() => { setPeriod(periods[0]); R(refresh + 1); }}>
+        <Button onClick={() => R(refresh + 1)}>
           刷新
         </Button>
       </div>
