@@ -19,7 +19,7 @@ body {
   --block-space: 12px;
   background: var(--semi-color-bg-0);
   color: var(--semi-color-text-0);
-  font: var(--semi-font-size-regular)/1.5 var(--semi-font-family-regular);
+  font-family: "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 body
   :is(.semi-input-wrapper, .semi-input-textarea-wrapper, .semi-select):not(

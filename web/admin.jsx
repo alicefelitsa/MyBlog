@@ -45,6 +45,7 @@ import {
   IconPlus,
 } from "@douyinfe/semi-icons";
 import "@douyinfe/semi-ui/dist/css/semi.min.css";
+import "@fontsource-variable/noto-sans-sc";
 import "./admin.css";
 import loginCat from "./login-cat.svg";
 import { md } from "./markdown.js";
