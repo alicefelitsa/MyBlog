@@ -221,7 +221,7 @@ const { chromium } = require("playwright-core"),
     await click("确认添加");
     await p.getByText("分类名称不能为“全部”").waitFor();
     await category.fill("临时分类");
-    await checkFormModal();
+    await checkModalPosition();
     assert.equal(await category.inputValue(), "临时分类");
     await submitModal("确认添加");
     await p.locator("tr").filter({hasText:"临时分类"}).getByText("改名").click();
@@ -416,6 +416,7 @@ const { chromium } = require("playwright-core"),
       await tool(label);
       const photo = p.locator(".semi-image-preview img").first();
       await photo.waitFor();
+      await checkOutsideClick(photo);
       assert.equal(await photo.getAttribute("src"), src);
       assert.equal(p.context().pages().length, count);
       assert.equal(p.url(), pageURL);
@@ -601,6 +602,7 @@ const { chromium } = require("playwright-core"),
     await p.reload();
     await p.locator("tbody tr").filter({hasText:"验证文章"}).getByText("预览").click();
     await p.locator(".article-preview").getByText("已编辑的正文").waitFor();
+    await checkOutsideClick(p.locator(".article-preview"));
     await click("关闭预览");
     await edit.click();
     await click("Markdown 源码");
@@ -951,15 +953,17 @@ const { chromium } = require("playwright-core"),
       const height = p.viewportSize().height;
       assert.ok(Math.abs(box.y - (12 + (height - 24 - box.height) / 3)) <= 1);
       assert.ok(box.y >= 11 && box.y + box.height <= height - 11);
-      return modal;
+      await checkOutsideClick(modal);
     }
-    async function checkFormModal() {
-      const modal = await checkModalPosition();
-      await p.mouse.click(4, 4);
-      assert.ok(await modal.isVisible());
+    async function checkOutsideClick(content, x = 4) {
+      await content.waitFor();
+      await p.mouse.click(x, 4);
+      // 等待关闭动画结束，避免误把正在消失的弹窗判为可见。
+      await p.waitForTimeout(350);
+      assert.ok(await content.isVisible());
     }
     async function checkModalButtons() {
-      await checkFormModal();
+      await checkModalPosition();
       const buttons = p.locator(".semi-modal-footer button");
       await buttons.first().waitFor();
       assert.deepEqual(await buttons.evaluateAll(items => items.map(b => b.offsetHeight)), [32, 32]);
@@ -1414,6 +1418,7 @@ const { chromium } = require("playwright-core"),
     await p.locator("thead .semi-checkbox").click();
     assert.ok(await publish.isDisabled());
     await draft.click();
+    await checkModalPosition();
     await click("确认转为草稿");
     await rows.getByText("草稿", {exact:true}).nth(6).waitFor();
     assert.deepEqual(await counts(), original);
@@ -1443,6 +1448,7 @@ const { chromium } = require("playwright-core"),
         .evaluate((el) => el.scrollWidth > el.clientWidth),
     );
     await hamburger.click();
+    await checkOutsideClick(p.locator(".route-social"), p.viewportSize().width - 4);
     await p.locator(".route-social").click();
     await p.locator(".route-social").waitFor({ state: "hidden" });
     await p.getByPlaceholder("留言板介绍").waitFor();

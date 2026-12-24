@@ -26,7 +26,9 @@ export function ToolbarHint({ children }) {
   return (
     <div className="toolbar-hint">
       <span>{children}</span>
-      <Button aria-label="操作提示" theme="borderless" onClick={() => Modal.info({ title: "操作提示", content: children })}>
+      <Button aria-label="操作提示" theme="borderless" onClick={() => Modal.info({
+        title: "操作提示", content: children, maskClosable: false,
+      })}>
         ⓘ
       </Button>
     </div>
@@ -81,6 +83,7 @@ export function DataTable({
   const checked = checkedRows.map(row => row.ID);
   function removeSelected() {
     Modal.confirm({
+      maskClosable: false,
       title: "确认删除选中的 " + checked.length + " 条记录？",
       content: (warnings[list] || "") + "此操作无法撤销。",
       okText: "确认删除",

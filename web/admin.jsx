@@ -120,6 +120,7 @@ function PublicationActions({ rows, api, reload, clear }) {
       const invalid = published && changed.find(row => !validTags(row));
       if (invalid) return notifyError(`《${invalid.Title}》${tagHint}`);
       Modal.confirm({
+        maskClosable: false,
         title: published ? `确认发布 ${ids.length} 篇文章？` : `确认将 ${ids.length} 篇文章转为草稿？`,
         content: published ? "请逐篇确认标签与正文相关。发布后访客即可阅读这些文章。" : "转为草稿后，访客将无法查看这些文章。",
         okText: "确认" + label,
@@ -407,6 +408,7 @@ function Admin() {
       {mobile ? (
         <SideSheet
           className="mobile-menu"
+          maskClosable={false}
           closeOnEsc
           title="博客管理"
           placement="left"
@@ -585,6 +587,7 @@ function Admin() {
       </Layout>
       {preview && (
         <ImagePreview
+          maskClosable={false}
           visible
           src={preview.src}
           defaultCurrentIndex={preview.index ?? 0}
@@ -688,6 +691,7 @@ function Admin() {
         <SideSheet
           visible
           title="文章预览"
+          maskClosable={false}
           placement="right"
           width="min(800px,100vw)"
           zIndex={1100}
@@ -1125,6 +1129,7 @@ function BackupPanel({ api }) {
     const { id, preview } = checked;
     const finish = (confirm) => api("admin/restore/confirm", "POST", { id, confirm });
     Modal.confirm({
+      maskClosable: false,
       title: "确认覆盖当前站点数据？",
       content: (
         <div style={{ overflowWrap: "anywhere" }}>
