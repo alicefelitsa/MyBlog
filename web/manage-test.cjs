@@ -1120,6 +1120,17 @@ const { chromium } = require("playwright-core"),
     assert.ok(Math.abs(flower.x + flower.width / 2 - 640) < 15);
     assert.ok(Math.abs(flower.y + flower.height / 2 - 360) < 15);
     assert.equal(await loading.innerText(), "");
+    const spinner = loading.locator("svg");
+    const quarterTurn = await spinner.evaluate(svg => {
+      const [spin] = svg.getAnimations();
+      spin.pause();
+      spin.currentTime = spin.effect.getTiming().duration / 4;
+      return new DOMMatrix(getComputedStyle(svg).transform).b;
+    });
+    assert.ok(Math.abs(quarterTurn - 1) < 0.001);
+    await visitor.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await spinner.evaluate(svg => getComputedStyle(svg).animationName), "none");
+    await visitor.emulateMedia({ reducedMotion: "no-preference" });
     resumePosts();
     await visitor.getByPlaceholder("你的昵称").fill("新朋友");
     assert.equal(await loading.count(), 0);

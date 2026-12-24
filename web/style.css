@@ -27,11 +27,10 @@ html:has(.page) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .page-loading svg {
-    animation: flower-sway 1.1s ease-in-out infinite alternate;
+    animation: flower-spin 1.8s linear infinite;
   }
-  @keyframes flower-sway {
-    from { transform: rotate(-9deg); }
-    to { transform: translateY(-6px) rotate(9deg); }
+  @keyframes flower-spin {
+    to { transform: rotate(1turn); }
   }
 }
 .dark {
