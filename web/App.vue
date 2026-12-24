@@ -666,7 +666,7 @@ onUnmounted(() => {
     <button v-if="showTop" type="button" class="back-top" :style="{ '--pager-clearance': pagerClearance + 'px' }" aria-label="返回顶部" title="返回顶部" @click="backToTop">
       <ArrowUp :size="22" />
     </button>
-    <dialog ref="dialog" aria-label="快捷搜索" @close="searching = false" @click.self="dialog.close()">
+    <dialog ref="dialog" class="quick-search" aria-label="快捷搜索" @close="searching = false" @click.self="dialog.close()">
       <SearchPanel v-if="searching" quick @navigate="openPage($event, true)" @close="dialog.close()" />
     </dialog>
   </div>

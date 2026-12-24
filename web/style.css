@@ -505,6 +505,9 @@ dialog {
   padding: 0;
   max-height: 75vh;
 }
+@media (min-width: 920px) {
+  dialog.quick-search { width: 680px; }
+}
 dialog section {
   padding: 26px;
 }

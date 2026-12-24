@@ -818,6 +818,7 @@ const { chromium } = require("playwright-core"),
     const listTop = await p.evaluate(() => scrollY);
     await firstCard.click();
     const neighbors = p.locator(".story-neighbors");
+    await neighbors.waitFor();
     const nextStory = neighbors.locator('[rel="next"]');
     const nextURL = await nextStory.getAttribute("href");
     const firstURL = p.url();
@@ -1092,7 +1093,19 @@ const { chromium } = require("playwright-core"),
     await quickHits.locator("a").nth(7).waitFor();
     assert.ok(await quickHits.evaluate(el => el.scrollHeight === el.clientHeight));
     const desktopSize = visitor.viewportSize();
+    const quickDialog = visitor.getByRole("dialog", { name: "快捷搜索" });
+    assert.equal((await quickDialog.boundingBox()).width, 680);
+    await visitor.setViewportSize({ width: 919, height: 720 });
+    assert.equal((await quickDialog.boundingBox()).width, 600);
     await visitor.setViewportSize({ width: 390, height: 560 });
+    const mobileWidth = await quickDialog.evaluate(el => {
+      const width = el.offsetWidth;
+      el.classList.remove("quick-search");
+      const original = el.offsetWidth;
+      el.classList.add("quick-search");
+      return { width, original };
+    });
+    assert.equal(mobileWidth.width, mobileWidth.original);
     assert.ok(await quickHits.evaluate(el => el.scrollHeight > el.clientHeight));
     await quickHits.locator("a").last().scrollIntoViewIfNeeded();
     assert.ok(await quickHits.evaluate(el => el.scrollTop > 0 && el.closest("dialog").scrollTop === 0));
