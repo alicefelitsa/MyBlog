@@ -27,7 +27,7 @@
 header.flex {
   background: var(--semi-color-bg-1);
   border-bottom: 1px solid var(--semi-color-border);
-  padding: 16px var(--workspace-space);
+  padding: 8px var(--workspace-space);
   flex-wrap: nowrap;
 }
 .crumbs {
@@ -114,7 +114,6 @@ header.flex:has(.post-summary) .crumbs {
   header.flex {
     --tool-gap: clamp(0px, 10vw - 34px, 6px);
     column-gap: var(--tool-gap);
-    padding-block: 10px;
   }
   header.flex .tools {
     gap: var(--tool-gap);
@@ -124,6 +123,9 @@ header.flex:has(.post-summary) .crumbs {
     width: 40px;
     height: 40px;
     padding: 0;
+  }
+  .crumbs .semi-breadcrumb-item-wrap {
+    margin-block: 0;
   }
   .crumbs .semi-button-content-right {
     display: none;

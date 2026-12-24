@@ -112,6 +112,7 @@ const { chromium } = require("playwright-core"),
       });
       assert.deepEqual(padding, [edges[3], edges[1]]);
       const top = await p.locator("header").boundingBox();
+      assert.equal(top.height, width > 1140 ? 57 : 93);
       const position = width > 760 ? await p.locator("aside").boundingBox() : null;
       const scroll = p.locator(".table-scroll");
       const head = await scroll.locator("thead").boundingBox();
