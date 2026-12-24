@@ -1,14 +1,4 @@
-import { Toast } from "@douyinfe/semi-ui";
-
-const errorId = "admin-error";
-
-export function notifyError(message) {
-  Toast.error({ id: errorId, content: message });
-}
-
-export function clearError() {
-  Toast.close(errorId);
-}
+import { notifyError } from "./notifications.js";
 
 export function checkFields(messages) {
   const first = Object.values(messages).find(Boolean);

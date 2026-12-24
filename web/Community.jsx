@@ -1,3 +1,4 @@
+import { notifySuccess } from "./notifications.js";
 import { DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
@@ -11,7 +12,6 @@ import {
   Input,
   TextArea,
   Tag,
-  Toast,
   Select,
 } from "@douyinfe/semi-ui";
 import "./community.css";
@@ -52,7 +52,9 @@ export function Dashboard({ api, moderate }) {
     let live = true;
     S(null);
     api(`admin/stats?days=${period.days}&offset=${period.offset}`).then((v) => {
-      if (live) S(v || false);
+      if (!live) return;
+      S(v || false);
+      if (v && refresh > 0) notifySuccess("访问统计已刷新");
     });
     return () => {
       live = false;
@@ -66,7 +68,7 @@ export function Dashboard({ api, moderate }) {
             key={item.label}
             aria-pressed={period === item}
             theme={period === item ? "solid" : "light"}
-            onClick={() => setPeriod(item)}
+            onClick={() => { setPeriod(item); R(0); }}
           >
             {item.label}
           </Button>
@@ -78,7 +80,7 @@ export function Dashboard({ api, moderate }) {
       </div>
       {!stats ? (
         stats === false ? (
-          <Typography.Text type="danger">加载失败，请重试</Typography.Text>
+          <Button onClick={() => R(refresh + 1)}>重新加载</Button>
         ) : (
           <Spin />
         )
@@ -163,7 +165,7 @@ export function Moderation({ api, board, posts }) {
       { Body: body });
     setSending(false);
     if (sent) {
-      Toast.success("回复已发布");
+      notifySuccess("回复已发布");
       R(null);
       B("");
       load();
@@ -187,7 +189,7 @@ export function Moderation({ api, board, posts }) {
         { Status: status },
       )
     ) {
-      Toast.success(statuses[status]);
+      notifySuccess(statuses[status]);
       await load();
     }
   }

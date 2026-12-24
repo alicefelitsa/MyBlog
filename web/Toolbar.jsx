@@ -1,6 +1,7 @@
+import { notifyError, notifySuccess } from "./notifications.js";
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
-import { notifyError, checkFields } from "./validation.jsx";
+import { checkFields } from "./validation.jsx";
 import {
   Avatar,
   Breadcrumb,
@@ -9,7 +10,7 @@ import {
   Button,
   Dropdown,
   Input,
-  Toast,
+  Modal,
 } from "@douyinfe/semi-ui";
 import {
   IconExternalOpen,
@@ -64,7 +65,7 @@ function Password({ api, account, logout, close }) {
     B(false);
     if (ok) {
       logout();
-      Toast.success("密码已修改，请使用新密码重新登录");
+      notifySuccess("密码已修改，请使用新密码重新登录");
     }
   }
   return (
@@ -221,7 +222,18 @@ export default function Toolbar({
                 修改密码
               </Dropdown.Item>
               <Dropdown.Divider />
-              <Dropdown.Item type="danger" icon={<IconExit />} onClick={logout}>
+              <Dropdown.Item type="danger" icon={<IconExit />} onClick={() => Modal.confirm({
+                title: "确认退出登录？",
+                content: "退出后需要重新登录，未保存的更改将丢失。",
+                maskClosable: false,
+                okText: "确认退出",
+                cancelText: "取消",
+                okButtonProps: { type: "danger" },
+                onOk: () => {
+                  logout();
+                  notifySuccess("已退出登录");
+                },
+              })}>
                 退出登录
               </Dropdown.Item>
             </Dropdown.Menu>

@@ -1,3 +1,4 @@
+import { notifySuccess } from "./notifications.js";
 import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
 import React, { useEffect, useState } from "react";
 import FormModal from "./FormModal.jsx";
@@ -8,7 +9,6 @@ import {
   Card,
   Input,
   TextArea,
-  Toast,
   InputNumber,
   Typography,
   Space,
@@ -37,7 +37,7 @@ export function SocialSettings({ api }) {
     try {
       if (await api("admin/social", "PUT", data)) {
         setSaved(data);
-        Toast.success("互动设置已保存");
+        notifySuccess("互动设置已保存");
       }
     } finally {
       setSaving(false);
@@ -106,7 +106,7 @@ export function SocialSettings({ api }) {
         <Button theme="solid" loading={saving} onClick={save}>
           保存互动设置
         </Button>
-        <Button disabled={saving} onClick={() => { setData(saved); }}>
+        <Button disabled={saving} onClick={() => { setData(saved); notifySuccess("已撤销更改"); }}>
           撤销更改
         </Button>
       </div>
@@ -134,14 +134,16 @@ export function Friends({ api }) {
     );
     setSaving(false);
     if (result) {
-      Toast.success("友链已保存");
+      notifySuccess("友链已保存");
       E(null);
       load();
     }
   }
   async function update(f) {
-    if (await api("admin/links/" + f.ID, "PUT", { ...f, Enabled: !f.Enabled }))
+    if (await api("admin/links/" + f.ID, "PUT", { ...f, Enabled: !f.Enabled })) {
+      notifySuccess(f.Enabled ? "友链已隐藏" : "友链已公开");
       load();
+    }
   }
   return (
     <Card>

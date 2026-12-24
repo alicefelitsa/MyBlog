@@ -1,5 +1,6 @@
+import { clearError, notifyError, notifySuccess } from "./notifications.js";
 import FormModal from "./FormModal.jsx";
-import { clearError, imageError, notifyError, siteErrors, textError, checkFields } from "./validation.jsx";
+import { imageError, siteErrors, textError, checkFields } from "./validation.jsx";
 import { coverLabels, illustrations, randomCover } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
@@ -18,7 +19,6 @@ import {
   InputNumber,
   TextArea,
   Switch,
-  Toast,
   Modal,
   SideSheet,
   ImagePreview,
@@ -127,7 +127,7 @@ function PublicationActions({ rows, api, reload, clear }) {
           if (await api("admin/posts/publication", "PUT", { IDs: ids, Published: published })) {
             clear();
             await reload();
-            Toast.success(`${ids.length} 篇文章已${label}`);
+            notifySuccess(`${ids.length} 篇文章已${label}`);
           }
         },
       });
@@ -284,6 +284,7 @@ function Admin() {
     setLoggingIn(false);
     if (t) {
       sessionStorage.jwt = t.token;
+      notifySuccess("登录成功");
       set(t.token);
       P("");
     }
@@ -307,7 +308,7 @@ function Admin() {
         p,
       )
     ) {
-      Toast.success("已保存");
+      notifySuccess("已保存");
       E(null);
       await load();
     }
@@ -460,7 +461,7 @@ function Admin() {
                                 Cover: randomCover(posts),
                                 Published: false,
                               })
-                            : Toast.info("请先在分类管理中添加分类")
+                            : notifyError("请先在分类管理中添加分类")
                         }
                       >
                         新建文章
@@ -761,7 +762,7 @@ function Terms({ terms, posts, api, load, kind }) {
       })) {
         await load();
         setTerm(null);
-        Toast.success("已保存");
+        notifySuccess("已保存");
       }
     } finally {
       setSaving(false);
@@ -836,9 +837,9 @@ function MediaCard({ domain, src, index, checked, onCheck, onPreview }) {
     const url = (domain || location.origin) + src;
     try {
       await navigator.clipboard.writeText(url);
-      Toast.success("已复制图片链接");
+      notifySuccess("已复制图片链接");
     } catch {
-      Modal.info({ title: "图片地址", content: url });
+      notifyError(<span style={{ overflowWrap: "anywhere" }}>复制失败，请手动复制图片链接 <span style={{ userSelect: "all" }}>{url}</span></span>);
     }
   }
   return (
@@ -897,7 +898,7 @@ function Uploader({ upload, done, size = "large", onBusy }) {
       const success = uploaded.length;
       if (success) done?.(uploaded);
       if (failed.size) notifyError([...failed].join("。"));
-      else if (success === fileList.length) Toast.success(`已上传 ${success} 张图片`);
+      else if (success === fileList.length) notifySuccess(`已上传 ${success} 张图片`);
     } finally {
       uploading.current = false;
       setProgress("");
@@ -1140,12 +1141,14 @@ function BackupPanel({ api }) {
         setRestoring(true);
         const result = await finish(true);
         setRestoring(false);
-        if (result) Modal.success({
-          title: "恢复成功",
-          content: <div style={{ overflowWrap: "anywhere" }}>恢复前的数据保存在 {result.safety}/</div>,
-          okText: "刷新后台",
-          afterClose: () => window.location.reload(),
-        });
+        if (result) notifySuccess(
+          <div style={{ overflowWrap: "anywhere" }}>
+            <strong>恢复成功</strong>
+            <div>恢复前的数据保存在 {result.safety}/</div>
+            <Button onClick={() => window.location.reload()}>刷新后台</Button>
+          </div>,
+          { id: "admin-restore", duration: 0, onClose: () => window.location.reload() },
+        );
       },
     });
   }
@@ -1161,6 +1164,9 @@ function BackupPanel({ api }) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      notifySuccess("备份已生成，已开始下载");
+    } catch {
+      notifyError("无法下载备份，请重试");
     } finally {
       setBackingUp(false);
     }
@@ -1232,7 +1238,7 @@ function Settings({ site, S, api, profile, library }) {
     if (result) {
       S(result);
       D(result);
-      Toast.success("已保存，刷新前台即可查看");
+      notifySuccess("已保存，刷新前台即可查看");
     }
   }
   const actions = (
@@ -1240,7 +1246,7 @@ function Settings({ site, S, api, profile, library }) {
       <Button theme="solid" loading={saving} onClick={save}>
         保存{profile ? "资料" : "设置"}
       </Button>
-      <Button disabled={saving} onClick={() => { D(site); resetEditor(); }}>
+      <Button disabled={saving} onClick={() => { D(site); resetEditor(); notifySuccess("已撤销更改"); }}>
         撤销更改
       </Button>
     </div>

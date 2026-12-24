@@ -350,23 +350,18 @@ body:has(.semi-modal-wrap) :is(.workspace, .settings-scroll, .semi-tabs-content,
   overflow: hidden;
 }
 body .semi-modal-wrap {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto 2fr;
   overflow: hidden;
   padding: 12px;
   box-sizing: border-box;
 }
 body .semi-modal-wrap .semi-modal {
+  grid-row: 2;
   margin: auto;
   max-width: 100%;
   min-width: 0;
-}
-body .form-modal .semi-modal-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto 2fr;
-}
-body .form-modal .semi-modal-wrap .semi-modal {
-  grid-row: 2;
 }
 body .semi-modal-content {
   max-height: calc(100dvh - 24px);

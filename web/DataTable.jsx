@@ -1,5 +1,6 @@
+import { notifySuccess } from "./notifications.js";
 import React, { useState, useEffect } from "react";
-import { Table, Pagination, Card, Typography, Button, Modal, Toast, Checkbox } from "@douyinfe/semi-ui";
+import { Table, Pagination, Card, Typography, Button, Modal, Checkbox } from "@douyinfe/semi-ui";
 
 const sizes = [10, 15, 20, 30, 50, 100];
 const warnings = {
@@ -88,7 +89,7 @@ export function DataTable({
         if (await api("admin/batch-delete/" + list, "POST", checked.map(String))) {
           select([]);
           await afterDelete(checked);
-          Toast.success("已删除选中的 " + checked.length + " 条记录");
+          notifySuccess("已删除选中的 " + checked.length + " 条记录");
         }
       },
     });

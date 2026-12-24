@@ -337,6 +337,7 @@ const { chromium } = require("playwright-core"),
     const backupFile = await backupDownload;
     assert.match(backupFile.suggestedFilename(), /^blog-backup-\d{8}-\d{6}\.zip$/);
     assert.equal(await backupFile.failure(), null);
+    await p.locator(".semi-toast-success").filter({hasText:"备份已生成"}).waitFor();
     await click("基本设置");
     assert.equal(await p.getByPlaceholder("站点名称").inputValue(), "切换时保留");
     // Earlier tag-save notifications can cover the tabs when the viewport narrows.
@@ -352,8 +353,9 @@ const { chromium } = require("playwright-core"),
     const chooseBackup = p.waitForEvent("filechooser");
     await click("一键恢复");
     await (await chooseBackup).setFiles(await backupFile.path());
+    await checkModalPosition();
     await click("确认恢复");
-    await p.getByText("恢复成功", { exact: true }).waitFor();
+    await p.locator(".semi-toast-success").filter({hasText:"恢复成功"}).waitFor();
     await Promise.all([p.waitForEvent("load"), click("刷新后台")]);
     await p.getByPlaceholder("站点名称").waitFor();
     await checkArea("站点描述", 5);
@@ -372,7 +374,14 @@ const { chromium } = require("playwright-core"),
     await archiveSize.fill("2");
     await p.getByPlaceholder("ICP备案号").fill("  测试ICP备00000000号-1  ");
     await click("保存设置");
-    await p.getByText("已保存，刷新前台即可查看").first().waitFor();
+    const savedToast = p.locator(".semi-toast-success").filter({hasText:"已保存，刷新前台即可查看"});
+    await savedToast.waitFor();
+    await Promise.all([
+      p.waitForResponse(r => r.url().endsWith("/api/admin/site") && r.request().method() === "PUT"),
+      click("保存设置"),
+    ]);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await savedToast.count(), 1);
     assert.equal(await p.getByLabel("站点域名").inputValue(), "https://blog.example.com");
     assert.equal((await (await p.request.get(url + "/api/site")).json()).domain, "https://blog.example.com");
     await click("个人资料");
@@ -934,13 +943,18 @@ const { chromium } = require("playwright-core"),
     assert.equal((await api("comments")).length, 0);
     await p.goto(url + "/admin");
     await click("友情链接");
-    async function checkFormModal() {
-      const modal = p.locator(".form-modal .semi-modal");
+    async function checkModalPosition() {
+      const modal = p.locator(".semi-modal:visible").last();
       await modal.waitFor();
       await modal.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
       const box = await modal.boundingBox();
       const height = p.viewportSize().height;
       assert.ok(Math.abs(box.y - (12 + (height - 24 - box.height) / 3)) <= 1);
+      assert.ok(box.y >= 11 && box.y + box.height <= height - 11);
+      return modal;
+    }
+    async function checkFormModal() {
+      const modal = await checkModalPosition();
       await p.mouse.click(4, 4);
       assert.ok(await modal.isVisible());
     }
@@ -1293,6 +1307,7 @@ const { chromium } = require("playwright-core"),
           }));
           await info.click();
           await p.locator(".semi-modal").getByText(/撤回或拒绝/).waitFor();
+          await checkModalPosition();
           await p.keyboard.press("Escape");
           await p.locator(".semi-modal").waitFor({ state: "hidden" });
         }
@@ -1392,6 +1407,7 @@ const { chromium } = require("playwright-core"),
     const counts = () => p.locator(".post-summary .semi-tag").allTextContents();
     const original = await counts();
     await publish.click();
+    await checkModalPosition();
     await click("确认发布");
     await rows.getByText("已发布", {exact:true}).nth(6).waitFor();
     assert.equal(Number((await counts())[1]), Number(original[1]) + 7);
@@ -1404,6 +1420,7 @@ const { chromium } = require("playwright-core"),
     await p.locator("thead .semi-checkbox").click();
     assert.equal(await p.getByText("取消选择").count(), 0);
     await click("批量删除（7）");
+    await checkModalPosition();
     await click("取消");
     assert.equal(await rows.count(), 7);
     await click("批量删除（7）");
@@ -1448,7 +1465,7 @@ const { chromium } = require("playwright-core"),
     await click("确认修改");
     await p.locator(".semi-toast-error").filter({hasText:"当前密码不正确"}).waitFor();
     await p.getByPlaceholder("当前密码").fill(process.env.BLOG_PASS);
-    await click("确认修改");
+    await submitModal("确认修改");
     await p.locator(".login").waitFor();
     assert.equal(
       (
@@ -1463,7 +1480,19 @@ const { chromium } = require("playwright-core"),
     await p.locator("tbody tr[data-row-key]").first().waitFor();
     await tool("管理员菜单");
     await click("退出登录");
+    await p.getByText("确认退出登录？", {exact:true}).waitFor();
+    await checkModalPosition();
+    await p.setViewportSize({width:393, height:852});
+    await checkModalPosition();
+    await p.setViewportSize({width:1320, height:900});
+    await click("取消");
+    await p.locator(".semi-modal").waitFor({state:"hidden"});
+    await p.locator("tbody tr[data-row-key]").first().waitFor();
+    await tool("管理员菜单");
+    await click("退出登录");
+    await click("确认退出");
     await p.locator(".login").waitFor();
+    await p.locator(".semi-toast-success").filter({hasText:"已退出登录"}).waitFor();
     assert.deepEqual(errors, []);
     console.log("Blog management passed");
   } finally {
