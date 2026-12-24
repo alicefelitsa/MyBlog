@@ -707,6 +707,11 @@ input {
   background: repeating-linear-gradient(120deg, #fff6 0 3px, transparent 3px 9px), #f79db6e6;
 }
 .story-art > * { width: 100%; display: block; border-radius: 10px; }
+.story .body {
+  font-size: 17px;
+  line-height: 1.8;
+}
+.story .body p { margin-block: 16px; }
 .story .body h2 {
   margin: 1.25em 0 .55em;
   line-height: 1.5;
@@ -725,6 +730,7 @@ input {
   .story-lead { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px 0 24px; }
   .story-art { margin: 0 8px; }
   .story .inner { font-size: 17px; }
+  .story .body { font-size: 16px; }
 }
 .profile {
   display: flex;

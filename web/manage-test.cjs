@@ -674,6 +674,15 @@ const { chromium } = require("playwright-core"),
     await click("提交评论");
     await p.getByText(/评论已提交/).waitFor();
     const postURL = p.url();
+    async function checkArticleText(tab, size) {
+      const text = await tab.locator(".story .body > p").first().evaluate(el => {
+        const css = getComputedStyle(el);
+        return [css.fontSize, parseFloat(css.lineHeight), css.marginBottom,
+          getComputedStyle(el.closest(".inner")).maxWidth];
+      });
+      assert.deepEqual(text, [size + "px", size * 1.8, "16px", "760px"]);
+    }
+    await checkArticleText(p, 17);
     await p.reload();
     await p.locator(".love").waitFor();
     assert.equal(await p.locator(".reply").count(), 0);
@@ -924,6 +933,7 @@ const { chromium } = require("playwright-core"),
     const reader = await b.newPage({ viewport: { width: 390, height: 844 } });
     reader.setDefaultTimeout(4000);
     await reader.goto(postURL);
+    await checkArticleText(reader, 16);
     await reader.locator(".respond").click();
     await reader.getByPlaceholder("你的昵称").fill("另一位访客");
     await reader.locator("textarea").fill("这是一条回复");
