@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Button, Input, TextArea, Typography } from "@douyinfe/semi-ui";
-import { emailValid, useFields, webURL } from "./validation.jsx";
+import { emailValid, checkFields, webURL } from "./validation.jsx";
 import FormModal from "./FormModal.jsx";
 import {
   IconBold, IconItalic, IconStrikeThrough, IconH2, IconH3, IconList,
@@ -28,15 +28,11 @@ const tools = [
   ["代码块", IconCode, "toggleCodeBlock", "codeBlock"],
 ];
 
-export default function MarkdownEditor({ value, onChange, children, label = '正文', allowExpand = true, errors }) {
-  const fields = useFields();
+export default function MarkdownEditor({ value, onChange, children, label = '正文', allowExpand = true }) {
   const host = useRef(null);
   const editor = useRef(null);
   const [source, setSource] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  useLayoutEffect(() => {
-    if (errors && Object.values(errors).some(Boolean)) setExpanded(false);
-  }, [errors]);
   const section = useRef(null);
   const html = React.useMemo(() => source ? md.render(value || "") : "", [source, value]);
   const syncPreview = useRef(null);
@@ -128,7 +124,7 @@ export default function MarkdownEditor({ value, onChange, children, label = '正
     const valid = !href || webURL(href) ||
       (/^mailto:/i.test(href) && emailValid(href.slice(7).split("?")[0])) ||
       /^(?:\/(?!\/)|#)[^\s\\]*$/.test(href);
-    if (!fields.check({ link: !valid && "请输入完整网址、邮箱链接或站内路径" })) return;
+    if (!checkFields({ link: !valid && "请输入完整网址、邮箱链接或站内路径" })) return;
     const instance = editor.current;
     const chain = instance.chain().focus().extendMarkRange("link");
     if (!href) chain.unsetLink().run();
@@ -178,10 +174,9 @@ export default function MarkdownEditor({ value, onChange, children, label = '正
         </div>
       )}
       {link !== null && (
-        <FormModal visible title="编辑链接" width="min(440px,92vw)" onCancel={() => { fields.clear(); setLink(null); }}
+        <FormModal visible title="编辑链接" width="min(440px,92vw)" onCancel={() => { setLink(null); }}
           onOk={saveLink} okText={link.trim() ? "确定" : "移除链接"}>
-          <Input autoFocus size="large" placeholder="https://" value={link} onChange={v => { fields.clear(); setLink(v); }} onEnterPress={saveLink} />
-          {fields.error("link")}
+          <Input autoFocus size="large" placeholder="https://" value={link} onChange={setLink} onEnterPress={saveLink} />
         </FormModal>
       )}
     </section>

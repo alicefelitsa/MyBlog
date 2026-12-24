@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
-import { notifyError, useFields } from "./validation.jsx";
+import { notifyError, checkFields } from "./validation.jsx";
 import {
   Avatar,
   Breadcrumb,
@@ -44,13 +44,12 @@ function PostSummary({ posts }) {
 }
 
 function Password({ api, account, logout, close }) {
-  const fields = useFields();
   const [form, F] = useState({ Current: "", Next: "", Repeat: "" }),
     [busy, B] = useState(false);
   const size = new TextEncoder().encode(form.Next).length;
   async function submit() {
     if (busy) return;
-    if (!fields.check({
+    if (!checkFields({
       Current: !form.Current && "请输入当前密码",
       Next: !form.Next.trim() ? "请输入新密码" : size < account.minBytes || size > 72
         ? `新密码长度须为 ${account.minBytes} 至 72 字节`
@@ -61,7 +60,7 @@ function Password({ api, account, logout, close }) {
     const ok = await api("admin/password", "PUT", {
       Current: form.Current,
       Next: form.Next,
-    }, (message, _, status) => fields.server(message, status === 403 ? "Current" : "Next"));
+    });
     B(false);
     if (ok) {
       logout();
@@ -99,10 +98,9 @@ function Password({ api, account, logout, close }) {
                 key === "Current" ? "current-password" : "new-password"
               }
               value={form[key]}
-              onChange={(v) => { fields.clear(key, key === "Next" ? "Repeat" : key); F({ ...form, [key]: v }); }}
+              onChange={(v) => { F({ ...form, [key]: v }); }}
               onEnterPress={event => { event.preventDefault(); submit(); }}
             />
-            {fields.error(key)}
           </div>
         ))}
         <small>

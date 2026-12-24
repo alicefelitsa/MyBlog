@@ -1,41 +1,19 @@
-import React, { useId, useState } from "react";
 import { Toast } from "@douyinfe/semi-ui";
 
+const errorId = "admin-error";
+
 export function notifyError(message) {
-  Toast.error({ id: "error:" + message, content: message });
+  Toast.error({ id: errorId, content: message });
 }
 
-export function useFields() {
-  const [errors, set] = useState({});
-  const prefix = useId();
-  function check(messages) {
-    const first = Object.keys(messages).find(key => messages[key]);
-    set(messages);
-    if (first) requestAnimationFrame(() => {
-      document.getElementById(prefix + first)?.scrollIntoView({ block: "nearest" });
-    });
-    return !first;
-  }
-  function clear(...keys) {
-    if (!keys.length) return set({});
-    set(old => {
-      if (!keys.some(k => old[k])) return old;
-      const next = { ...old };
-      keys.forEach(k => delete next[k]);
-      return next;
-    });
-  }
-  function error(key) {
-    return errors[key] ? (
-      <div id={prefix + key} className="field-error" role="alert">{errors[key]}</div>
-    ) : null;
-  }
-  function server(message, key) {
-    if (!key) return false;
-    check({ [key]: message });
-    return true;
-  }
-  return { check, clear, error, server, errors };
+export function clearError() {
+  Toast.close(errorId);
+}
+
+export function checkFields(messages) {
+  const first = Object.values(messages).find(Boolean);
+  if (first) notifyError(first);
+  return !first;
 }
 
 export function textError(value, label, limit, required = false) {

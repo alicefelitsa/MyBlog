@@ -1,7 +1,7 @@
 import { DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
-import { textError, useFields } from "./validation.jsx";
+import { textError, checkFields } from "./validation.jsx";
 import {
   Button,
   Progress,
@@ -150,7 +150,6 @@ export function Dashboard({ api, moderate }) {
 }
 const statuses = { pending: "待审核", approved: "已通过", rejected: "已拒绝" };
 export function Moderation({ api, board, posts }) {
-  const fields = useFields();
   const [sending, setSending] = useState(false);
   const titles = React.useMemo(() => articleIndex(posts), [posts]);
   const listKey = board ? "guestbook" : "comments";
@@ -158,10 +157,10 @@ export function Moderation({ api, board, posts }) {
     [body, B] = useState(""),
     [source, setSource] = useListFilter(listKey, "source", board ? "board" : "all");
   async function reply() {
-    if (sending || !fields.check({ body: textError(body, "回复内容", 1000, true) })) return;
+    if (sending || !checkFields({ body: textError(body, "回复内容", 1000, true) })) return;
     setSending(true);
     const sent = await api("admin/comments/" + replyTo.ID + "/reply", "POST",
-      { Body: body }, message => fields.server(message, "body"));
+      { Body: body });
     setSending(false);
     if (sent) {
       Toast.success("回复已发布");
@@ -361,7 +360,7 @@ export function Moderation({ api, board, posts }) {
           visible
           title={"回复 " + replyTo.Name}
           width="min(520px,94vw)"
-          onCancel={() => { if (!sending) { fields.clear(); R(null); } }}
+          onCancel={() => { if (!sending) { R(null); } }}
           onOk={reply}
           okText="发布回复"
           confirmLoading={sending}
@@ -370,11 +369,10 @@ export function Moderation({ api, board, posts }) {
           <TextArea
             rows={5}
             value={body}
-            onChange={v => { fields.clear(); B(v); }}
+            onChange={B}
             placeholder="以博主身份回复"
             maxLength={1000}
           />
-          {fields.error("body")}
         </FormModal>
       )}
     </Card>

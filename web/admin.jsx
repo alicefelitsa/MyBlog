@@ -1,5 +1,5 @@
 import FormModal from "./FormModal.jsx";
-import { imageError, notifyError, siteErrors, textError, useFields } from "./validation.jsx";
+import { clearError, imageError, notifyError, siteErrors, textError, checkFields } from "./validation.jsx";
 import { coverLabels, illustrations, randomCover } from "./covers.js";
 import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
@@ -142,8 +142,6 @@ function PublicationActions({ rows, api, reload, clear }) {
 }
 
 function Admin() {
-  const loginFields = useFields();
-  const articleFields = useFields();
   const [loggingIn, setLoggingIn] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobile, setMobile] = useState(
@@ -171,7 +169,6 @@ function Admin() {
     [password, P] = useState(""),
     [posts, L] = useState([]),
     [p, E] = useState(null);
-  useEffect(() => { if (!p) articleFields.clear(); }, [p === null]);
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("admin.menu") === "compact",
   );
@@ -233,7 +230,7 @@ function Admin() {
       });
       if (res.status === 401) {
         if (url === "login") {
-          loginFields.server("用户名或密码错误", "password");
+          notifyError("用户名或密码错误");
           return;
         }
         logout();
@@ -255,6 +252,7 @@ function Admin() {
               ? "请填写标题、分类、日期和正文"
               : "操作失败，请稍后重试"),
         );
+      if (method !== "GET") clearError();
       return result;
     } catch (e) {
       notifyError(e.message);
@@ -277,7 +275,7 @@ function Admin() {
   }, [token]);
   async function login(e) {
     e.preventDefault();
-    if (loggingIn || !loginFields.check({
+    if (loggingIn || !checkFields({
       user: !user.trim() && "请输入账号",
       password: !password && "请输入密码",
     })) return;
@@ -293,7 +291,7 @@ function Admin() {
   async function save() {
     if (busy) return;
     const date = new Date(p.Date);
-    if (!articleFields.check({
+    if (!checkFields({
       Title: !p.Title.trim() && "请填写文章标题",
       Category: !cats.includes(p.Category) && "请选择有效分类",
       Date: (isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== p.Date) && "请选择有效日期",
@@ -307,7 +305,6 @@ function Admin() {
         "admin/posts" + (p.ID ? "/" + p.ID : ""),
         p.ID ? "PUT" : "POST",
         p,
-        articleFields.server,
       )
     ) {
       Toast.success("已保存");
@@ -319,7 +316,6 @@ function Admin() {
   const field = (k) => ({
     value: p[k],
     onChange: (v) => {
-      articleFields.clear(k === "Published" ? "Tags" : k);
       E((prev) => prev && { ...prev, [k]: v });
     },
   });
@@ -355,8 +351,7 @@ function Admin() {
             <h1>管理员登录</h1>
             <label htmlFor="login-user">账号</label>
             <Input id="login-user" size="large" prefix={<IconUser />} autoComplete="username"
-              placeholder="请输入账号" value={user} onChange={v => { loginFields.clear("user", "password"); U(v); }} />
-            {loginFields.error("user")}
+              placeholder="请输入账号" value={user} onChange={U} />
             <label htmlFor="login-password">密码</label>
             <Input
               id="login-password"
@@ -366,9 +361,8 @@ function Admin() {
               placeholder="请输入密码"
               mode="password"
               value={password}
-              onChange={v => { loginFields.clear("password"); P(v); }}
+              onChange={P}
             />
-            {loginFields.error("password")}
             <button className="login-submit" disabled={loggingIn} type="submit">登录 <IconArrowRight /></button>
             <a href="/"><IconArrowLeft /> 返回博客</a>
           </form>
@@ -608,7 +602,6 @@ function Admin() {
         >
           <div className="stack article-form">
             <Input size="large" prefix="标题" {...field("Title")} />
-            {articleFields.error("Title")}
             <div className="flex" style={{alignItems: "start"}}>
               <div className="field-control">
                 <Select
@@ -617,7 +610,6 @@ function Admin() {
                   {...field("Category")}
                   optionList={options(cats)}
                 />
-                {articleFields.error("Category")}
               </div>
               <div className="field-control">
                 <DatePicker
@@ -634,7 +626,6 @@ function Admin() {
                     )
                   }
                 />
-                {articleFields.error("Date")}
               </div>
             </div>
             <Select
@@ -647,7 +638,6 @@ function Admin() {
               {...field("Tags")}
               optionList={options(tags)}
             />
-            {articleFields.error("Tags")}
             <div className="flex">
               <Select
                 size="large"
@@ -678,13 +668,11 @@ function Admin() {
                 </Button>
               )}
             </div>
-            {articleFields.error("Cover")}
             <React.Suspense fallback={<Typography.Text>正在加载编辑器…</Typography.Text>}>
-              <MarkdownEditor {...field("Body")} errors={articleFields.errors}>
+              <MarkdownEditor {...field("Body")}>
                 {insert => <Picker {...library} size="small" multiple pick={insert} label="正文配图" />}
               </MarkdownEditor>
             </React.Suspense>
-            {articleFields.error("Body")}
             <div className="flex">
               <Switch
                 checked={p.Published}
@@ -749,7 +737,6 @@ function ArticlePanel({ editing, busy, save, close, preview, children }) {
   );
 }
 function Terms({ terms, posts, api, load, kind }) {
-  const fields = useFields();
   const [term, setTerm] = useState(null),
     [name, setName] = useState(""),
     [saving, setSaving] = useState(false),
@@ -757,14 +744,13 @@ function Terms({ terms, posts, api, load, kind }) {
   const list = terms.filter((t) => t.Kind === kind);
   const disabled = saving || (!!term?.ID && name.trim() === term.Name);
   function openEditor(item = { ID: 0, Name: "" }) {
-    fields.clear();
     setTerm(item);
     setName(item.Name);
   }
   async function save() {
     if (!term || disabled) return;
     const value = name.trim();
-    if (!fields.check({ name: textError(value, label + "名称", 32, true) ||
+    if (!checkFields({ name: textError(value, label + "名称", 32, true) ||
       (kind === "category" && value === "全部" && "分类名称不能为“全部”") ||
       (list.some(t => t.ID !== term.ID && t.Name === value) && label + "名称已存在") })) return;
     setSaving(true);
@@ -772,7 +758,7 @@ function Terms({ terms, posts, api, load, kind }) {
       const id = term.ID;
       if (await api("admin/terms" + (id ? "/" + id : ""), id ? "PUT" : "POST", {
         Kind: kind, Name: name.trim(),
-      }, message => fields.server(message, "name"))) {
+      })) {
         await load();
         setTerm(null);
         Toast.success("已保存");
@@ -836,10 +822,9 @@ function Terms({ terms, posts, api, load, kind }) {
             maxLength={32}
             value={name}
             disabled={saving}
-            onChange={v => { fields.clear(); setName(v); }}
+            onChange={setName}
             onEnterPress={e => !e.nativeEvent.isComposing && save()}
           />
-          {fields.error("name")}
         </FormModal>
       )}
     </Card>
@@ -889,7 +874,6 @@ function MediaCard({ domain, src, index, checked, onCheck, onPreview }) {
   );
 }
 function Uploader({ upload, done, size = "large", onBusy }) {
-  const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const busy = !!progress;
   const uploading = React.useRef(false);
@@ -899,7 +883,6 @@ function Uploader({ upload, done, size = "large", onBusy }) {
     onBusy?.(true);
     const uploaded = [];
     const failed = new Set();
-    setError("");
     try {
       for (const [index, file] of fileList.entries()) {
         setProgress(`上传中 ${index + 1}/${fileList.length}`);
@@ -913,7 +896,7 @@ function Uploader({ upload, done, size = "large", onBusy }) {
       }
       const success = uploaded.length;
       if (success) done?.(uploaded);
-      if (failed.size) setError([...failed].join("。"));
+      if (failed.size) notifyError([...failed].join("。"));
       else if (success === fileList.length) Toast.success(`已上传 ${success} 张图片`);
     } finally {
       uploading.current = false;
@@ -930,7 +913,7 @@ function Uploader({ upload, done, size = "large", onBusy }) {
           uploadTrigger="manual"
           fileList={[]}
           onFileChange={uploadBatch}
-          onAcceptInvalid={() => setError("仅支持 PNG、JPG 和 GIF 图片")}
+          onAcceptInvalid={() => notifyError("仅支持 PNG、JPG 和 GIF 图片")}
           showUploadList={false}
           accept="image/png,image/jpeg,image/gif"
           disabled={busy}
@@ -939,7 +922,6 @@ function Uploader({ upload, done, size = "large", onBusy }) {
             {progress || "上传图片"}
           </Button>
         </Upload>
-        {error && <div className="field-error" role="alert">{error}</div>}
       </div>
       <Typography.Text type="tertiary" size="small">
         支持多选，PNG / JPG / GIF，每张最大 8 MB
@@ -1119,7 +1101,6 @@ function Picker({ buttonText = "选择图片", images, pick, upload, label, curr
   );
 }
 function BackupPanel({ api }) {
-  const fields = useFields();
   const [backingUp, setBackingUp] = useState(false);
   const restoreFile = React.useRef(null);
   const [restoring, setRestoring] = useState(false);
@@ -1127,16 +1108,15 @@ function BackupPanel({ api }) {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file || restoring) return;
-    fields.clear();
-    if (file.size > 2 ** 31) return fields.server("备份文件不能超过 2 GB", "file");
+    if (file.size > 2 ** 31) return notifyError("备份文件不能超过 2 GB");
     setRestoring(true);
     let checked;
     try {
       const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-      if (header.join(",") !== "80,75,3,4") return fields.server("请选择有效的 ZIP 备份文件", "file");
-      checked = await api("admin/restore", "POST", file, message => fields.server(message, "file"));
+      if (header.join(",") !== "80,75,3,4") return notifyError("请选择有效的 ZIP 备份文件");
+      checked = await api("admin/restore", "POST", file);
     } catch {
-      fields.server("备份文件读取失败，请重新选择", "file");
+      notifyError("备份文件读取失败，请重新选择");
     } finally {
       setRestoring(false);
     }
@@ -1215,19 +1195,16 @@ function BackupPanel({ api }) {
           {restoring ? "处理中…" : "一键恢复"}
         </Button>
       </section>
-      {fields.error("file")}
     </div>
   );
 }
 
 function Settings({ site, S, api, profile, library }) {
-  const validation = useFields();
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState("general");
   const [data, D] = useState(site);
   const [revision, resetEditor] = React.useReducer(v => v + 1, 0);
   const field = (k, v) => {
-    validation.clear(k);
     D((prev) => ({ ...prev, [k]: v }));
   };
   const fields = profile
@@ -1248,10 +1225,9 @@ function Settings({ site, S, api, profile, library }) {
         ["ICP备案号", "icp", 64],
       ];
   async function save() {
-    if (saving || !validation.check(siteErrors(data, fields))) return;
+    if (saving || !checkFields(siteErrors(data, fields))) return;
     setSaving(true);
-    const result = await api("admin/site", "PUT", data, (message, key) =>
-      (fields.some(([, k]) => k === key) || (profile && key === "avatar")) && validation.server(message, key));
+    const result = await api("admin/site", "PUT", data);
     setSaving(false);
     if (result) {
       S(result);
@@ -1264,7 +1240,7 @@ function Settings({ site, S, api, profile, library }) {
       <Button theme="solid" loading={saving} onClick={save}>
         保存{profile ? "资料" : "设置"}
       </Button>
-      <Button disabled={saving} onClick={() => { validation.clear(); D(site); resetEditor(); }}>
+      <Button disabled={saving} onClick={() => { D(site); resetEditor(); }}>
         撤销更改
       </Button>
     </div>
@@ -1297,7 +1273,6 @@ function Settings({ site, S, api, profile, library }) {
             pick={(src) => field("avatar", src)}
             label="头像"
           />
-          {validation.error("avatar")}
         </>
       )}
       {fields.map(([label, key, n]) => {
@@ -1306,7 +1281,6 @@ function Settings({ site, S, api, profile, library }) {
             <Typography.Text strong>{label}</Typography.Text>
             <Input size="large" aria-label={label} placeholder="https://blog.example.com"
               maxLength={n} value={data.domain || ""} onChange={v => field(key, v)} />
-            {validation.error(key)}
             <small>用于查看博客和复制图片链接。省略协议时默认使用 HTTPS，留空则使用当前访问地址。</small>
           </div>
         );
@@ -1316,7 +1290,6 @@ function Settings({ site, S, api, profile, library }) {
             <InputNumber size="large" style={{ width: "100%" }}
               aria-label={label} placeholder={`1 至 100 篇，默认 ${n} 篇`}
               value={data[key] ?? String(n)} onChange={v => field(key, String(v ?? ""))} />
-            {validation.error(key)}
           </div>
         );
         if (key === "about") return (
@@ -1325,7 +1298,6 @@ function Settings({ site, S, api, profile, library }) {
               value={data.about || ""} onChange={v => field(key, v)}>
               {insert => <Picker {...library} size="small" multiple pick={insert} label="关于我配图" buttonText="插入图片" />}
             </MarkdownEditor>
-            {validation.error(key)}
             <Typography.Text type={Array.from(data.about || "").length > n ? "danger" : "tertiary"} size="small">
               {Array.from(data.about || "").length} / {n}（含 Markdown 标记）
             </Typography.Text>
@@ -1345,7 +1317,6 @@ function Settings({ site, S, api, profile, library }) {
               placeholder={label}
               onChange={(v) => field(key, v)}
             />
-            {validation.error(key)}
           </div>
         );
       })}

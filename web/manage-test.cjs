@@ -58,7 +58,7 @@ const { chromium } = require("playwright-core"),
     await p.goto(url + "/admin");
     await checkInputs(".login");
     await click("登录");
-    await p.locator(".login .field-error").first().waitFor();
+    await p.locator(".semi-toast-error").first().waitFor();
     await p.locator("input").last().fill(process.env.BLOG_PASS);
     await click("登录");
     await p.locator("tbody tr[data-row-key]").first().waitFor();
@@ -362,7 +362,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("站点名称").fill("测试站点");
     await p.getByLabel("站点域名").fill("https://example.org/path");
     await click("保存设置");
-    await p.locator(".settings .field-error").filter({hasText:"站点域名"}).waitFor();
+    await p.locator(".semi-toast-error").filter({hasText:"站点域名"}).waitFor();
     await p.getByLabel("站点域名").fill(" Blog.Example.com/ ");
     const homeSize = p.getByPlaceholder("1 至 100 篇，默认 12 篇");
     assert.equal(await homeSize.inputValue(), "12");
@@ -960,25 +960,25 @@ const { chromium } = require("playwright-core"),
       if (req.method() === "POST" && req.url().endsWith("/api/admin/links")) linkRequests++;
     };
     p.on("request", countLink);
-    const linkErrors = p.locator(".semi-modal .field-error");
+    const linkErrors = p.locator(".semi-toast-error .semi-toast-content-text");
     for (let i = 0; i < 4; i++) await submitModal("保存友链");
-    assert.deepEqual(await linkErrors.allTextContents(), ["请填写站点名称", "请填写网站地址"]);
+    assert.deepEqual(await linkErrors.allTextContents(), ["请填写站点名称"]);
     await p.getByPlaceholder("站点名称").fill("测试朋友");
     await p.getByPlaceholder("网站地址").fill("example.org");
     const logoInput = p.getByPlaceholder("图标地址（可选 HTTPS）");
     await logoInput.fill("http://example.org/logo.png");
     await submitModal("保存友链");
-    assert.deepEqual(await linkErrors.allTextContents(), [
-      "请填写以 http:// 或 https:// 开头的完整网址", "图标地址须使用完整的 HTTPS 链接",
-    ]);
-    assert.equal(linkRequests, 0);
-    assert.equal(await p.locator(".semi-toast-error").count(), 0);
-    await logoInput.fill("");
+    await linkErrors.filter({hasText:"请填写以 http:// 或 https:// 开头的完整网址"}).waitFor();
     await p.getByPlaceholder("网站地址").fill("https://example.org/");
-    assert.equal(await linkErrors.count(), 0);
+    await submitModal("保存友链");
+    await linkErrors.filter({hasText:"图标地址须使用完整的 HTTPS 链接"}).waitFor();
+    assert.equal(await linkErrors.count(), 1);
+    assert.equal(linkRequests, 0);
+    await logoInput.fill("");
     await p.setViewportSize(linkViewport);
     await submitModal("保存友链");
     await p.getByText("测试朋友 ↗").waitFor();
+    await linkErrors.waitFor({state:"hidden"});
     assert.equal(linkRequests, 1);
     p.off("request", countLink);
     await reader.goto(url + "/links");
@@ -1446,7 +1446,7 @@ const { chromium } = require("playwright-core"),
     await p.getByPlaceholder("新密码", { exact: true }).fill(next);
     await p.getByPlaceholder("确认新密码").fill(next);
     await click("确认修改");
-    await p.locator(".field-error").filter({hasText:"当前密码不正确"}).waitFor();
+    await p.locator(".semi-toast-error").filter({hasText:"当前密码不正确"}).waitFor();
     await p.getByPlaceholder("当前密码").fill(process.env.BLOG_PASS);
     await click("确认修改");
     await p.locator(".login").waitFor();
