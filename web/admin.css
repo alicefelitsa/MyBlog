@@ -215,6 +215,7 @@ body[theme-mode="dark"] .login {
 }
 .workspace {
   --block-space: var(--workspace-space);
+  --card-padding: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--semi-color-fill-0);
@@ -290,7 +291,7 @@ small {
   padding-bottom: var(--block-space);
 }
 .workspace .semi-card > :is(.semi-card-header, .semi-card-body) {
-  padding: var(--block-space);
+  padding: var(--card-padding);
 }
 .site-tabs {
   flex: 1;
@@ -681,8 +682,8 @@ body .semi-modal-body {
 }
 .media-card .media-check {
   position: absolute;
-  top: calc(var(--block-space) + 8px);
-  left: calc(var(--block-space) + 8px);
+  top: calc(var(--card-padding) + 8px);
+  left: calc(var(--card-padding) + 8px);
   background: var(--semi-color-bg-2);
   border-radius: var(--semi-border-radius-small);
   padding: 4px;

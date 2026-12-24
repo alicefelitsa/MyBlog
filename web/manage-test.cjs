@@ -19,7 +19,7 @@ const { chromium } = require("playwright-core"),
       const sections = p.locator(".workspace .semi-card > :is(.semi-card-header, .semi-card-body)");
       await sections.first().waitFor();
       const paddings = await sections.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).padding));
-      assert.deepEqual([...new Set(paddings)], ["10px"]);
+      assert.deepEqual([...new Set(paddings)], ["12px"]);
     }
     async function checkBorder(selector) {
       const field = p.locator(selector).first();
@@ -771,7 +771,7 @@ const { chromium } = require("playwright-core"),
     const popular = p.locator(".semi-card").filter({ hasText: "热门文章" });
     const titleBox = await popular.locator(".semi-card-header").boundingBox();
     const tableBox = await popular.locator("thead").boundingBox();
-    assert.equal(Math.round(tableBox.y - titleBox.y - titleBox.height), 10, "热门文章标题与表头间距应为 10px");
+    assert.equal(Math.round(tableBox.y - titleBox.y - titleBox.height), 12, "热门文章标题与表头间距应为 12px");
     for (const selector of [".workspace > .stack", ".workspace .totals"]) {
       assert.equal(await p.locator(selector).evaluate(el => getComputedStyle(el).gap), "10px");
     }
@@ -1309,7 +1309,7 @@ const { chromium } = require("playwright-core"),
       const table = el.previousElementSibling.getBoundingClientRect();
       const card = el.closest(".semi-card-body").getBoundingClientRect();
       return [bar.top - table.bottom, card.bottom - bar.bottom];
-    }), [10, 10]);
+    }), [10, 12]);
     await pages.getByText("3", { exact: true }).click();
     assert.equal(await rows.count(), 3);
     await p.reload();
