@@ -683,7 +683,21 @@ const { chromium } = require("playwright-core"),
       assert.deepEqual(text, [size + "px", size * 1.8, "16px", "760px"]);
     }
     await checkArticleText(p, 17);
-    assert.equal(await p.locator(".story-lead h1").evaluate(el => getComputedStyle(el).textWrap), "balance");
+    async function checkTitleWidth(tab, title) {
+      const widths = await tab.locator(".story-lead h1").evaluate((el, text) => {
+        const probe = el.cloneNode(false);
+        probe.textContent = text;
+        el.after(probe);
+        const range = document.createRange();
+        range.selectNodeContents(probe);
+        const lines = Array.from(range.getClientRects(), rect => rect.width / probe.clientWidth);
+        probe.remove();
+        return lines;
+      }, title);
+      assert.equal(widths.length, 2);
+      assert.ok(widths[0] > 0.8 && widths.every(width => width <= 1));
+    }
+    await checkTitleWidth(p, "给一百张小画办一场桌面展览，怎样安排观展路线？");
     await p.reload();
     await p.locator(".love").waitFor();
     assert.equal(await p.locator(".reply").count(), 0);
@@ -935,18 +949,7 @@ const { chromium } = require("playwright-core"),
     reader.setDefaultTimeout(4000);
     await reader.goto(postURL);
     await checkArticleText(reader, 16);
-    const titleLines = await reader.locator(".story-lead h1").evaluate(el => {
-      const probe = el.cloneNode(false);
-      probe.textContent = "给一百张小画办一场桌面展览";
-      el.after(probe);
-      const range = document.createRange();
-      range.selectNodeContents(probe);
-      const widths = Array.from(range.getClientRects(), rect => rect.width / probe.clientWidth);
-      probe.remove();
-      return widths;
-    });
-    assert.equal(titleLines.length, 2);
-    assert.ok(titleLines[0] > 0.8 && titleLines.every(width => width <= 1));
+    await checkTitleWidth(reader, "给一百张小画办一场桌面展览");
     await reader.locator(".respond").click();
     await reader.getByPlaceholder("你的昵称").fill("另一位访客");
     await reader.locator("textarea").fill("这是一条回复");

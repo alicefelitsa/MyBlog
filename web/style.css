@@ -665,7 +665,8 @@ input {
 .story-lead h1 {
   font-size: clamp(28px, 3vw, 40px);
   line-height: 1.38;
-  text-wrap: balance;
+  text-wrap: wrap;
+  text-wrap: pretty;
   margin: 16px 0 20px;
 }
 .story-byline, .story-byline a, .story-meta, .story-meta span {
@@ -728,7 +729,6 @@ input {
 @media (max-width: 720px) {
   .story { margin-top: 10px; }
   .story-lead { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px 0 24px; }
-  .story-lead h1 { text-wrap: wrap; text-wrap: pretty; }
   .story-art { margin: 0 8px; }
   .story .inner { font-size: 17px; }
   .story .body { font-size: 16px; }
