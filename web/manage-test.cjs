@@ -666,13 +666,42 @@ const { chromium } = require("playwright-core"),
       await api("terms/" + t.ID, "PUT", { Name: t.Name + "改" });
     }
     await api("media/" + src.split("/").pop(), "DELETE", undefined, 409);
-    await p.goto(url);
+    const fontPattern = "**/fredoka-latin-600-normal-*.woff2";
+    const pendingFont = new Promise(resolve => {
+      p.route(fontPattern, route => { resolve(route); }, { times: 1 });
+    });
+    const postsReady = p.waitForResponse("**/api/posts");
+    await p.goto(url, { waitUntil: "domcontentloaded" });
+    await postsReady;
+    const fontRoute = await pendingFont;
+    await p.locator(".page-loading").waitFor();
+    assert.equal(await p.locator(".brand, .hero h1").count(), 0);
+    await fontRoute.continue();
     await p.locator(".post-pages").waitFor();
+    assert.ok(await p.evaluate(() => [...document.fonts].some(f => f.family === "Fredoka" && f.status === "loaded")));
     await p.evaluate(() => document.fonts.ready);
     const fontURLs = await p.evaluate(() => performance.getEntriesByType("resource")
       .map(entry => entry.name).filter(name => name.endsWith(".woff2")));
     assert.equal(fontURLs.length, 1);
     assert.ok(fontURLs[0].startsWith(new URL(url).origin + "/assets/fredoka-latin-600-normal-"));
+    const fallback = await b.newPage({ viewport: { width: 390, height: 844 } });
+    fallback.setDefaultTimeout(5000);
+    // 字体回退用独立浏览器上下文，不计入下方的访问统计。
+    await fallback.route("**/api/visit", route => route.fulfill({ json: {} }));
+    await fallback.route(fontPattern, route => route.abort(), { times: 1 });
+    await fallback.goto(url);
+    await fallback.locator(".hero h1").waitFor();
+    await checkSystemFont(fallback, ".hero h1");
+    const lateFont = new Promise(resolve => {
+      fallback.route(fontPattern, route => { resolve(route); }, { times: 1 });
+    });
+    await fallback.reload({ waitUntil: "domcontentloaded" });
+    await fallback.locator(".hero h1").waitFor();
+    const finished = fallback.waitForEvent("requestfinished", req => req.url().endsWith(".woff2"));
+    await (await lateFont).continue();
+    await finished;
+    await checkSystemFont(fallback, ".hero h1");
+    await fallback.close();
     assert.equal(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontWeight), "600");
     for (const selector of [".brand", ".hero h1"]) {
       assert.ok(await p.locator(selector).evaluate(el => {

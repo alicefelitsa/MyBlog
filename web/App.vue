@@ -28,6 +28,26 @@ import Discussion from "./Discussion.vue";
 import Hero from "./Hero.vue";
 import Cover from "./Cover.vue";
 import Art from "./Art.vue";
+import fredokaURL from "@fontsource/fredoka/files/fredoka-latin-600-normal.woff2?url";
+
+async function preloadBrandFont() {
+  let timer;
+  try {
+    const font = new FontFace("Fredoka", `url("${fredokaURL}")`, { weight: "600" });
+    const loaded = await Promise.race([
+      font.load(),
+      new Promise(resolve => { timer = setTimeout(resolve, 1500); }),
+    ]);
+    // 只在首屏显示前注册字体，超时后不再切换字形。
+    if (loaded) document.fonts.add(loaded);
+  } catch {
+    // 字体不可用时沿用系统字体。
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const brandFontReady = preloadBrandFont();
 const path = ref(location.pathname),
   home = computed(() => path.value === "/"),
   archive = computed(() => path.value === "/archive"),
@@ -299,6 +319,7 @@ async function openPage(url, push = false, position = null, reload = false) {
       query && url.searchParams.get("q")?.trim()
         ? (!push && query === searchQuery.value && results.value) || getData("search" + query)
         : null,
+      brandFontReady,
     ]);
     if (id !== navigation) return;
     if (dialog.value?.open) dialog.value.close();
