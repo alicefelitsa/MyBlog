@@ -481,6 +481,7 @@ body .semi-modal-body {
   border-radius: var(--semi-border-radius-medium);
 }
 .table-text-full {
+  white-space: pre-wrap;
   max-height: min(400px, 60vh);
   overflow-y: auto;
   box-sizing: border-box;

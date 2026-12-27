@@ -4,24 +4,34 @@ import { Popover, Table, Pagination, Card, Typography, Button, Modal, Checkbox }
 
 export function TableText({ children }) {
   const ref = useRef(null);
-  const [clipped, setClipped] = useState(false);
+  const [fullText, setFullText] = useState("");
+  const clipped = !!fullText;
+  const tap = window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
   useLayoutEffect(() => {
     const el = ref.current;
-    const measure = () => setClipped(el.scrollHeight > el.clientHeight);
+    const measure = () => setFullText(el.scrollHeight > el.clientHeight ? el.innerText : "");
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, [children, clipped]);
 
-  const cell = <div ref={ref} className="table-text">{children}</div>;
+  const cell = (
+    <div
+      ref={ref}
+      className="table-text"
+      onClickCapture={clipped && tap ? (event) => event.preventDefault() : undefined}
+    >
+      {children}
+    </div>
+  );
   if (!clipped) return cell;
   return (
     <Popover
-      trigger="hover"
+      trigger={tap ? "click" : "hover"}
       position="top"
-      content={<div className="table-text-full">{children}</div>}
+      content={<div className="table-text-full">{fullText}</div>}
     >
       {cell}
     </Popover>

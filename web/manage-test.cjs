@@ -1634,7 +1634,7 @@ const { chromium } = require("playwright-core"),
     }));
     await lists.route("**/api/admin/comments", route => route.fulfill({ json:
       listSamples.flatMap(row => [
-        { ...comment, ...row, Status: "approved", Body: "文章测试".repeat(30) },
+        { ...comment, ...row, Visible: true, Status: "approved", Body: "文章测试".repeat(30) },
         { ...comment, ...row, ID: row.ID + 20, Post: -3, Status: "pending", Body: "留言测试".repeat(30) },
       ])
     }));
@@ -1659,8 +1659,9 @@ const { chromium } = require("playwright-core"),
         await listSearch.fill(keyword);
         const body = lists.locator(".table-text").filter({hasText:keyword.repeat(30)}).first();
         await body.hover();
-        const popup = lists.locator(".table-text-full .message");
+        const popup = lists.locator(".table-text-full");
         await popup.waitFor();
+        assert.equal(await popup.locator("a").count(), 0);
         assert.ok((await popup.textContent()).includes(keyword.repeat(30)));
         assert.ok(await body.evaluate(el => el.scrollHeight > el.clientHeight && el.clientHeight <= 42));
         await lists.mouse.move(0, 0);
@@ -1693,6 +1694,37 @@ const { chromium } = require("playwright-core"),
       }
     }
     await lists.close();
+    const phone = await b.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
+    phone.setDefaultTimeout(5000);
+    await phone.goto(url + "/admin");
+    await phone.evaluate(jwt => sessionStorage.jwt = jwt, token);
+    const longMessage = "轻点查看完整留言".repeat(18);
+    await phone.route("**/api/admin/comments", route => route.fulfill({ json:
+      [longMessage, "短留言"].map((Body, i) => ({
+        ...comment, ID: i + 1, Post: -3, Visible: true, Status: "approved", Body,
+      }))
+    }));
+    await phone.goto(url + "/admin#guestbook");
+    await phone.reload();
+    const longCell = phone.locator(".table-text").filter({hasText:longMessage});
+    await longCell.evaluate(el => el.scrollIntoView({inline:"center", block:"center"}));
+    const popup = phone.locator(".table-text-full");
+    await longCell.locator("a").tap({position:{x:10, y:8}});
+    await popup.waitFor();
+    assert.equal(await popup.textContent(), longMessage);
+    assert.equal(await popup.locator("a").count(), 0);
+    assert.equal(phone.context().pages().length, 1);
+    await phone.touchscreen.tap(5, 600);
+    await popup.waitFor({state:"hidden"});
+    const shortCell = phone.locator(".table-text").filter({hasText:"短留言"});
+    assert.ok(await shortCell.locator("a").getAttribute("href"));
+    const [linkedPage] = await Promise.all([
+      phone.waitForEvent("popup"),
+      shortCell.locator("a").tap({position:{x:10, y:8}}),
+    ]);
+    await linkedPage.close();
+    assert.equal(await popup.isVisible(), false);
+    await phone.close();
     await api("links/" + link.ID, "DELETE");
     for (let i = 0; i < 27; i++)
       await api("posts", "POST", {
