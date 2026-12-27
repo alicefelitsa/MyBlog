@@ -1186,9 +1186,21 @@ const { chromium } = require("playwright-core"),
     await p.getByText("测试朋友 ↗").waitFor();
     const linkColumnWidth = async name => (await p.locator("th").filter({hasText:name}).boundingBox()).width;
     assert.ok(Math.abs(await linkColumnWidth("网站地址") - 240) < 1);
-    assert.ok(await linkColumnWidth("简介") >= 249);
+    assert.ok(await linkColumnWidth("简介") >= 359);
+    for (const width of [1220, 390]) {
+      await p.setViewportSize({width, height: linkViewport.height});
+      assert.ok(Math.abs(await linkColumnWidth("简介") - 360) < 1);
+      assert.ok(await p.locator(".table-scroll").evaluate(el => el.scrollWidth > el.clientWidth));
+    }
+    await p.setViewportSize(linkViewport);
     const introCell = p.locator(".friend-description").filter({hasText:linkIntro});
-    assert.equal(await introCell.getAttribute("title"), linkIntro);
+    assert.equal(await introCell.getAttribute("title"), null);
+    await introCell.hover();
+    const fullIntro = p.locator(".friend-description-full");
+    await fullIntro.waitFor();
+    assert.equal(await fullIntro.textContent(), linkIntro);
+    await p.mouse.move(0, 0);
+    await fullIntro.waitFor({state:"hidden"});
     assert.ok(await introCell.evaluate(el => {
       const line = parseFloat(getComputedStyle(el).lineHeight);
       return Math.abs(el.clientHeight - 2 * line) < 1 && el.scrollHeight > el.clientHeight;

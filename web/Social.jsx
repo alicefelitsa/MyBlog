@@ -10,6 +10,7 @@ import {
   Input,
   TextArea,
   InputNumber,
+  Popover,
   Typography,
   Space,
   Spin,
@@ -179,7 +180,7 @@ export function Friends({ api }) {
         api={api}
         afterDelete={load}
         rows={items}
-        width={836}
+        width={75 + 155 + 240 + 360 + 120 + 96}
         empty="还没有友情链接。"
         columns={[
           { title: "排序", dataIndex: "Priority", width: 75 },
@@ -199,7 +200,15 @@ export function Friends({ api }) {
           {
             title: "简介",
             dataIndex: "Description",
-            render: (v) => v ? <span className="friend-description" title={v}>{v}</span> : "—",
+            render: (v) => v ? (
+              <Popover
+                trigger="hover"
+                position="top"
+                content={<div className="friend-description-full">{v}</div>}
+              >
+                <span className="friend-description">{v}</span>
+              </Popover>
+            ) : "—",
           },
           {
             title: "展示状态",

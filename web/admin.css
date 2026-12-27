@@ -480,6 +480,14 @@ body .semi-modal-body {
   margin: 12px auto;
   border-radius: var(--semi-border-radius-medium);
 }
+.friend-description-full {
+  box-sizing: border-box;
+  max-width: min(360px, 90vw);
+  padding: 12px 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 .friend-description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
