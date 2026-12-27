@@ -3,7 +3,6 @@ package routers
 import (
 	"io/fs"
 	"net/http"
-	"strings"
 
 	"folio/views"
 
@@ -15,15 +14,7 @@ func registerWeb(r *gin.Engine) {
 	if err != nil {
 		panic(err)
 	}
-	static := r.Group("/assets", func(x *gin.Context) {
-		name := strings.TrimPrefix(x.Param("filepath"), "/")
-		if strings.HasSuffix(name, ".woff2") {
-			if _, err := fs.Stat(assets, name); err == nil {
-				x.Header("Cache-Control", "public, max-age=31536000, immutable")
-			}
-		}
-	})
-	static.StaticFS("", http.FS(assets))
+	r.StaticFS("/assets", http.FS(assets))
 	index, err := views.Dist.ReadFile("dist/index.html")
 	if err != nil {
 		panic(err)

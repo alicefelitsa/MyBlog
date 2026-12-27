@@ -13,7 +13,6 @@ html:has(.page) {
   --line: #dedad5;
   background: var(--paper);
   color: var(--ink);
-  --text-font: "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   font: 400 16px var(--text-font);
   min-height: 100vh;
   padding: 0 5%;
@@ -85,7 +84,7 @@ svg {
   display: block;
 }
 .brand {
-  font: 600 34px Fredoka, var(--text-font);
+  font: 600 34px var(--text-font);
   letter-spacing: -1.5px;
   gap: 9px;
 }
@@ -160,7 +159,7 @@ p {
   margin: 0;
 }
 .hero h1 {
-  font: 600 min(5.6vw, 74px)/1.1 Fredoka, var(--text-font);
+  font: 600 min(5.6vw, 74px)/1.1 var(--text-font);
   letter-spacing: -0.035em;
 }
 .hero span {

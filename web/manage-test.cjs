@@ -20,7 +20,7 @@ const { chromium } = require("playwright-core"),
       await p.waitForTimeout(120);
       await click(label);
     }
-    async function checkNoto(tab, selector) {
+    async function checkSystemFont(tab, selector) {
       await tab.evaluate(() => document.fonts.ready);
       const session = await tab.context().newCDPSession(tab);
       await session.send("DOM.enable");
@@ -29,7 +29,7 @@ const { chromium } = require("playwright-core"),
       const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
       const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
       await session.detach();
-      assert.ok(fonts.some(f => f.isCustomFont && f.familyName.includes("Noto Sans SC") && f.glyphCount > 0),
+      assert.ok(fonts.some(f => f.glyphCount > 0) && fonts.every(f => !f.isCustomFont),
         JSON.stringify(fonts));
     }
     async function checkCardPadding() {
@@ -69,7 +69,7 @@ const { chromium } = require("playwright-core"),
     }
     await p.goto(url + "/admin");
     await checkInputs(".login");
-    await checkNoto(p, ".login h1");
+    await checkSystemFont(p, ".login h1");
     await click("登录");
     await p.locator(".semi-toast-error").first().waitFor();
     await p.locator("input").last().fill(process.env.BLOG_PASS);
@@ -77,9 +77,9 @@ const { chromium } = require("playwright-core"),
     await p.locator("tbody tr[data-row-key]").first().waitFor();
     assert.equal(await p.locator(".workspace .semi-input-wrapper").first().evaluate(el => el.offsetHeight), 32);
     await checkBorder(".workspace .semi-input-wrapper");
-    await checkNoto(p, ".workspace tbody .semi-button-content");
+    await checkSystemFont(p, ".workspace tbody .semi-button-content");
     assert.ok(await p.locator(".workspace thead th").evaluateAll(cells =>
-      cells.length > 0 && cells.every(cell => getComputedStyle(cell).fontFamily.includes("Noto Sans SC"))));
+      cells.length > 0 && cells.every(cell => getComputedStyle(cell).fontFamily.startsWith("system-ui"))));
     await p.screenshot({ path: "admin.png" });
     const center = async (selector) => {
       const box = await p.locator(selector).first().boundingBox();
@@ -671,13 +671,9 @@ const { chromium } = require("playwright-core"),
     await p.evaluate(() => document.fonts.ready);
     const fontURLs = await p.evaluate(() => performance.getEntriesByType("resource")
       .map(entry => entry.name).filter(name => name.endsWith(".woff2")));
-    assert.ok(fontURLs.some(name => name.includes("noto-sans-sc")));
-    assert.ok(fontURLs.every(name => name.startsWith(new URL(url).origin + "/assets/")));
-    const fontResponse = await p.request.get(fontURLs.find(name => name.includes("noto-sans-sc")));
-    assert.equal(fontResponse.status(), 200);
-    assert.match(fontResponse.headers()["cache-control"], /max-age=31536000, immutable/);
+    assert.deepEqual(fontURLs, []);
     assert.equal(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontWeight), "600");
-    assert.ok(await p.locator(".brand").evaluate(el => getComputedStyle(el).fontFamily.startsWith("Fredoka")));
+    assert.ok(await p.locator(".brand").evaluate(el => getComputedStyle(el).fontFamily.startsWith("system-ui")));
     assert.equal(await p.locator(".card").count(), 3);
     const edges = p.locator(".post-pages .page-edge");
     assert.equal(await edges.first().isDisabled(), true);
@@ -733,8 +729,8 @@ const { chromium } = require("playwright-core"),
         return [title.fontWeight, body.fontWeight, title.fontFamily, body.fontFamily];
       });
       assert.deepEqual(font.slice(0, 2), ["700", "400"]);
-      assert.ok(font.slice(2).every(name => name.startsWith('"Noto Sans SC Variable"')));
-      await checkNoto(tab, ".story .body > p");
+      assert.ok(font.slice(2).every(name => name.startsWith("system-ui")));
+      await checkSystemFont(tab, ".story .body > p");
       const text = await tab.locator(".story .body > p").first().evaluate(el => {
         const css = getComputedStyle(el);
         return [css.fontSize, parseFloat(css.lineHeight), css.marginBottom,
@@ -1076,9 +1072,9 @@ const { chromium } = require("playwright-core"),
     await checkModalButtons();
     const linkViewport = p.viewportSize();
     await p.setViewportSize({width:393, height:852});
-    await checkNoto(p, ".semi-modal-title");
+    await checkSystemFont(p, ".semi-modal-title");
     assert.ok(await p.locator(".semi-modal input").first().evaluate(el =>
-      getComputedStyle(el).fontFamily.includes("Noto Sans SC")));
+      getComputedStyle(el).fontFamily.startsWith("system-ui")));
     let linkRequests = 0;
     const countLink = req => {
       if (req.method() === "POST" && req.url().endsWith("/api/admin/links")) linkRequests++;
