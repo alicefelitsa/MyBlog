@@ -660,11 +660,11 @@ onUnmounted(() => {
             <div v-if="previous || next" class="story-neighbors" role="navigation" aria-label="相邻文章">
               <a v-if="previous" rel="prev" :href="'/post/' + previous.ID">
                 <span><ArrowLeft :size="17" />上一篇</span>
-                {{ previous.Title }}
+                <b :title="previous.Title">{{ previous.Title }}</b>
               </a>
               <a v-if="next" rel="next" :href="'/post/' + next.ID">
                 <span>下一篇<ArrowRight :size="17" /></span>
-                {{ next.Title }}
+                <b :title="next.Title">{{ next.Title }}</b>
               </a>
             </div>
             <Discussion :social="social" :article="article" :activity="activity" />

@@ -645,7 +645,13 @@ input {
   font-size: 16px;
   font-weight: bold;
   line-height: 1.6;
-  overflow-wrap: anywhere;
+}
+.story-neighbors b {
+  display: block;
+  font-weight: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .story-neighbors span {
   display: flex;

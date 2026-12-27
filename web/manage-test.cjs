@@ -70,6 +70,10 @@ const { chromium } = require("playwright-core"),
     await p.goto(url + "/admin");
     await checkInputs(".login");
     await checkSystemFont(p, ".login h1");
+    const panel = await p.locator(".login-panel").boundingBox();
+    const viewport = p.viewportSize();
+    assert.ok(Math.abs(panel.x + panel.width / 2 - viewport.width / 2) < 1);
+    assert.ok(Math.abs(panel.y - (32 + (viewport.height - 64 - panel.height) * 0.4)) < 1);
     await click("登录");
     await p.locator(".semi-toast-error").first().waitFor();
     await p.locator("input").last().fill(process.env.BLOG_PASS);
@@ -898,6 +902,19 @@ const { chromium } = require("playwright-core"),
     assert.ok(position > 0 && position < chronological.length - 1);
     assert.equal(await neighbors.locator('[rel="prev"]').getAttribute("href"), "/post/" + chronological[position - 1].ID);
     assert.equal(nextURL, "/post/" + chronological[position + 1].ID);
+    const neighborTitles = neighbors.locator("b");
+    assert.deepEqual(await neighborTitles.evaluateAll(nodes => nodes.map(node => node.title)),
+      [chronological[position - 1].Title, chronological[position + 1].Title]);
+    assert.ok(await neighborTitles.evaluateAll(nodes => nodes.every(node => {
+      const probe = node.cloneNode(false);
+      probe.textContent = "超长文章标题".repeat(20);
+      node.after(probe);
+      const css = getComputedStyle(probe);
+      const valid = probe.scrollWidth > probe.clientWidth && css.textOverflow === "ellipsis" &&
+        css.overflowX === "hidden" && Math.abs(probe.clientHeight - parseFloat(css.lineHeight)) < 1;
+      probe.remove();
+      return valid;
+    })));
     await nextStory.click();
     await p.waitForURL(url + nextURL);
     assert.equal(await p.evaluate(() => scrollY), 0);
