@@ -391,6 +391,12 @@ footer {
 .body {
   white-space: normal;
 }
+.about-content :is(p, li, blockquote, td),
+.social-page > p,
+.social-page .friends small,
+.social-page .reply p {
+  font-size: 17px;
+}
 .about-content h2 { display: block; line-height: 1.4; }
 .about-content blockquote {
   margin: 20px 0;
@@ -714,6 +720,7 @@ input {
   line-height: 1.8;
 }
 .story .body p { margin-block: 16px; }
+.story .body > p + p { margin-top: 24px; }
 .story .body :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
 .story .body h2 {
   margin: 1.25em 0 .55em;
@@ -825,7 +832,6 @@ input {
   max-width: 32%;
   white-space: nowrap;
   overflow: hidden;
-  mask-image: linear-gradient(to right, black 95%, transparent);
 }
 .brand svg {
   flex-shrink: 0;

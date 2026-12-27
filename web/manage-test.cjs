@@ -684,11 +684,14 @@ const { chromium } = require("playwright-core"),
     assert.ok(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontFamily.startsWith("system-ui")));
     assert.equal(await p.locator(".card").count(), 3);
     const edges = p.locator(".post-pages .page-edge");
+    const brandMask = () => p.locator(".brand").evaluate(el => getComputedStyle(el).maskImage);
+    assert.equal(await brandMask(), "none");
     assert.equal(await edges.first().isDisabled(), true);
     await edges.last().click();
     assert.equal(await edges.last().isDisabled(), true);
     await p.setViewportSize({width:390,height:844});
     await edges.first().waitFor({state:"detached"});
+    assert.equal(await brandMask(), "none");
     await p.setViewportSize({width:1320,height:900});
     await edges.first().click();
     assert.equal(await edges.first().isDisabled(), true);
@@ -745,6 +748,15 @@ const { chromium } = require("playwright-core"),
           getComputedStyle(el.closest(".inner")).maxWidth];
       });
       assert.deepEqual(text, [size + "px", size * 1.8, "16px", "760px"]);
+      const gap = await tab.locator(".story .body > p").first().evaluate(el => {
+        const next = el.cloneNode(false);
+        next.textContent = "第二段";
+        el.after(next);
+        const distance = next.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+        next.remove();
+        return distance;
+      });
+      assert.ok(Math.abs(gap - 24) < 0.5, `段落间距为 ${gap}px`);
     }
     await checkArticleText(p, 17);
     async function checkTitleWidth(tab, title) {
@@ -1111,6 +1123,11 @@ const { chromium } = require("playwright-core"),
     p.off("request", countLink);
     await reader.goto(url + "/links");
     await reader.locator(".friends a").waitFor();
+    const checkBodySize = async (tab, selector) => {
+      assert.equal(await tab.locator(selector).first().evaluate(el => getComputedStyle(el).fontSize), "17px");
+    };
+    await checkBodySize(reader, ".social-page > p");
+    await checkBodySize(reader, ".friends small");
     assert.equal(
       await reader.locator(".friends a").getAttribute("href"),
       "https://example.org/",
@@ -1214,6 +1231,7 @@ const { chromium } = require("playwright-core"),
     await visitor.emulateMedia({ reducedMotion: "no-preference" });
     resumePosts();
     await visitor.getByPlaceholder("你的昵称").fill("新朋友");
+    await checkBodySize(visitor, ".social-page > p");
     assert.equal(await loading.count(), 0);
     const guestDraft = visitor.locator("textarea");
     await guestDraft.fill("欢迎常来！");
@@ -1334,6 +1352,7 @@ const { chromium } = require("playwright-core"),
     await p.goto(url + "/about");
     await p.locator(".profile img").waitFor();
     assert.equal(await p.locator(".about-content strong").innerText(), "我的简介");
+    await checkBodySize(p, ".about-content strong");
     assert.equal(await p.locator(".profile").innerText(), "星星");
     const [post] = (await api("posts")).filter((p) => p.Title === "验证文章");
     await api("posts/" + post.ID, "DELETE");
