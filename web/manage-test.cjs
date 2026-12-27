@@ -671,9 +671,17 @@ const { chromium } = require("playwright-core"),
     await p.evaluate(() => document.fonts.ready);
     const fontURLs = await p.evaluate(() => performance.getEntriesByType("resource")
       .map(entry => entry.name).filter(name => name.endsWith(".woff2")));
-    assert.deepEqual(fontURLs, []);
+    assert.equal(fontURLs.length, 1);
+    assert.ok(fontURLs[0].startsWith(new URL(url).origin + "/assets/fredoka-latin-600-normal-"));
     assert.equal(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontWeight), "600");
-    assert.ok(await p.locator(".brand").evaluate(el => getComputedStyle(el).fontFamily.startsWith("system-ui")));
+    for (const selector of [".brand", ".hero h1"]) {
+      assert.ok(await p.locator(selector).evaluate(el => {
+        const style = getComputedStyle(el);
+        return style.fontFamily.startsWith("Fredoka") && style.fontWeight === "600" &&
+          document.fonts.check("600 34px Fredoka");
+      }));
+    }
+    assert.ok(await p.locator("header nav").evaluate(el => getComputedStyle(el).fontFamily.startsWith("system-ui")));
     assert.equal(await p.locator(".card").count(), 3);
     const edges = p.locator(".post-pages .page-edge");
     assert.equal(await edges.first().isDisabled(), true);
