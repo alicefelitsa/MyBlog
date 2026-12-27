@@ -1,6 +1,32 @@
 import { notifySuccess } from "./notifications.js";
-import React, { useState, useLayoutEffect } from "react";
-import { Table, Pagination, Card, Typography, Button, Modal, Checkbox } from "@douyinfe/semi-ui";
+import React, { useState, useRef, useLayoutEffect } from "react";
+import { Popover, Table, Pagination, Card, Typography, Button, Modal, Checkbox } from "@douyinfe/semi-ui";
+
+export function TableText({ children }) {
+  const ref = useRef(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [children, clipped]);
+
+  const cell = <div ref={ref} className="table-text">{children}</div>;
+  if (!clipped) return cell;
+  return (
+    <Popover
+      trigger="hover"
+      position="top"
+      content={<div className="table-text-full">{children}</div>}
+    >
+      {cell}
+    </Popover>
+  );
+}
 
 const sizes = [10, 15, 20, 30, 50, 100];
 const warnings = {

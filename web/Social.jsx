@@ -1,6 +1,6 @@
 import { notifySuccess } from "./notifications.js";
-import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TableText, DataTable, ToolbarHint, actions } from "./DataTable.jsx";
+import React, { useEffect, useState } from "react";
 import FormModal from "./FormModal.jsx";
 import { friendErrors, textError, checkFields } from "./validation.jsx";
 import {
@@ -10,7 +10,6 @@ import {
   Input,
   TextArea,
   InputNumber,
-  Popover,
   Typography,
   Space,
   Spin,
@@ -71,7 +70,7 @@ export function SocialSettings({ api }) {
             ].map(([ID, name, hint]) => ({ ID, name, hint }))}
             columns={[
               { title: "设置项", dataIndex: "name", width: 145 },
-              { title: "说明", dataIndex: "hint" },
+              { title: "说明", dataIndex: "hint", render: (hint) => <TableText>{hint}</TableText> },
               {
                 title: "启用",
                 key: "switch",
@@ -112,32 +111,6 @@ export function SocialSettings({ api }) {
         </Button>
       </div>
     </Card>
-  );
-}
-
-function FriendDescription({ text }) {
-  const ref = useRef(null);
-  const [clipped, setClipped] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const measure = () => setClipped(el.scrollHeight > el.clientHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [text, clipped]);
-
-  const description = <span ref={ref} className="friend-description">{text}</span>;
-  if (!clipped) return description;
-  return (
-    <Popover
-      trigger="hover"
-      position="top"
-      content={<div className="friend-description-full">{text}</div>}
-    >
-      {description}
-    </Popover>
   );
 }
 
@@ -216,18 +189,18 @@ export function Friends({ api }) {
             dataIndex: "Name",
             width: 155,
             render: (name, f) => (
-              <Typography.Text
+              <TableText><Typography.Text
                 link={{ href: f.URL, target: "_blank", rel: "noreferrer" }}
               >
                 {name} ↗
-              </Typography.Text>
+              </Typography.Text></TableText>
             ),
           },
-          { title: "网站地址", dataIndex: "URL", width: 240 },
+          { title: "网站地址", dataIndex: "URL", width: 240, render: (url) => <TableText>{url}</TableText> },
           {
             title: "简介",
             dataIndex: "Description",
-            render: (v) => v ? <FriendDescription text={v} /> : "—",
+            render: (v) => v ? <TableText>{v}</TableText> : "—",
           },
           {
             title: "展示状态",

@@ -1,5 +1,5 @@
 import { notifySuccess } from "./notifications.js";
-import { DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
+import { TableText, DataTable, ToolbarHint, Metric, actions, useListFilter } from "./DataTable.jsx";
 import React, { useState, useEffect } from "react";
 import FormModal from "./FormModal.jsx";
 import { textError, checkFields } from "./validation.jsx";
@@ -25,8 +25,7 @@ function discussionLink(c) {
 function MessageText({ text, post, href, titles }) {
   const parts = messageParts(text, post === -3 ? titles : null);
   const locate = (part, key) => href && part.trim()
-    ? <a key={key} className="discussion-link" href={href} target="_blank" rel="noreferrer"
-        title={post === -3 ? "定位到留言" : "定位到评论"}>{part}</a>
+    ? <a key={key} className="discussion-link" href={href} target="_blank" rel="noreferrer">{part}</a>
     : part;
   return <>
     {parts.map((part, i) => part.href
@@ -140,7 +139,7 @@ export function Dashboard({ api, moderate }) {
               empty="所选时段暂无文章阅读记录。"
               columns={[
                 { title: "排名", dataIndex: "ID", width: 72 },
-                { title: "文章标题", dataIndex: "Title" },
+                { title: "文章标题", dataIndex: "Title", render: (v) => <TableText>{v}</TableText> },
                 {
                   title: "阅读量",
                   dataIndex: "Reads",
@@ -287,7 +286,7 @@ export function Moderation({ api, board, posts }) {
             width: 115,
             render: (name, c) => (
               <>
-                {name} {c.Author && <Tag color="blue">站长</Tag>}
+                <TableText>{name}</TableText> {c.Author && <Tag color="blue">站长</Tag>}
               </>
             ),
           },
@@ -295,14 +294,14 @@ export function Moderation({ api, board, posts }) {
             title: board ? "留言内容" : "评论内容",
             dataIndex: "Body",
             render: (text, c) => (
-              <div className="message">
+              <TableText><div className="message">
                 {!!c.Parent && (
                   <Typography.Text type="secondary" size="small">
                     回复 {c.Target} · <MessageText titles={titles} text={c.Quote} post={c.Post} />
                   </Typography.Text>
                 )}
                 <div><MessageText titles={titles} text={text} post={c.Post} href={c.Visible ? discussionLink(c) : undefined} /></div>
-              </div>
+              </div></TableText>
             ),
           },
           ...(board
@@ -313,7 +312,7 @@ export function Moderation({ api, board, posts }) {
                   dataIndex: "Title",
                   width: 150,
                   render: (title, c) => (
-                    <Typography.Text
+                    <TableText><Typography.Text
                       link={{
                         href: discussionLink(c),
                         target: "_blank",
@@ -321,7 +320,7 @@ export function Moderation({ api, board, posts }) {
                       }}
                     >
                       {title}
-                    </Typography.Text>
+                    </Typography.Text></TableText>
                   ),
                 },
               ]),

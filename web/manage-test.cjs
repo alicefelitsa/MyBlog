@@ -1193,10 +1193,10 @@ const { chromium } = require("playwright-core"),
       assert.ok(await p.locator(".table-scroll").evaluate(el => el.scrollWidth > el.clientWidth));
     }
     await p.setViewportSize(linkViewport);
-    const introCell = p.locator(".friend-description").filter({hasText:linkIntro});
+    const introCell = p.locator(".table-text").filter({hasText:linkIntro});
     assert.equal(await introCell.getAttribute("title"), null);
     await introCell.hover();
-    const fullIntro = p.locator(".friend-description-full");
+    const fullIntro = p.locator(".table-text-full");
     await fullIntro.waitFor();
     assert.equal(await fullIntro.textContent(), linkIntro);
     for (const [width, lines] of [[2000, 2], [2800, 1]]) {
@@ -1634,8 +1634,8 @@ const { chromium } = require("playwright-core"),
     }));
     await lists.route("**/api/admin/comments", route => route.fulfill({ json:
       listSamples.flatMap(row => [
-        { ...comment, ...row, Status: "approved", Body: "文章测试" },
-        { ...comment, ...row, ID: row.ID + 20, Post: -3, Status: "pending", Body: "留言测试" },
+        { ...comment, ...row, Status: "approved", Body: "文章测试".repeat(30) },
+        { ...comment, ...row, ID: row.ID + 20, Post: -3, Status: "pending", Body: "留言测试".repeat(30) },
       ])
     }));
     const listPages = lists.locator(".table-pages");
@@ -1657,6 +1657,14 @@ const { chromium } = require("playwright-core"),
         await lists.getByText(status, { exact: true }).click();
         await filters.last().getByText(status, { exact: true }).waitFor();
         await listSearch.fill(keyword);
+        const body = lists.locator(".table-text").filter({hasText:keyword.repeat(30)}).first();
+        await body.hover();
+        const popup = lists.locator(".table-text-full .message");
+        await popup.waitFor();
+        assert.ok((await popup.textContent()).includes(keyword.repeat(30)));
+        assert.ok(await body.evaluate(el => el.scrollHeight > el.clientHeight && el.clientHeight <= 42));
+        await lists.mouse.move(0, 0);
+        await popup.waitFor({state:"hidden"});
       }
       await listPages.getByText("共 13 条", { exact: true }).waitFor();
       await lists.setViewportSize({ width: 920, height: 480 });

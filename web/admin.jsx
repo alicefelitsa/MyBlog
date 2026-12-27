@@ -2,7 +2,7 @@ import { clearError, notifyError, notifySuccess } from "./notifications.js";
 import FormModal from "./FormModal.jsx";
 import { imageError, siteErrors, textError, checkFields } from "./validation.jsx";
 import { coverLabels, illustrations, randomCover } from "./covers.js";
-import { DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
+import { TableText, DataTable, ToolbarHint, actions, useListFilter } from "./DataTable.jsx";
 import { useAdminScroll } from "./useAdminScroll.js";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -496,10 +496,10 @@ function Admin() {
                       title: "文章标题",
                       dataIndex: "Title",
                       render: (v) => (
-                        <Typography.Text strong>{v}</Typography.Text>
+                        <TableText><Typography.Text strong>{v}</Typography.Text></TableText>
                       ),
                     },
-                    { title: "分类", dataIndex: "Category", width: 80 },
+                    { title: "分类", dataIndex: "Category", width: 80, render: (v) => <TableText>{v}</TableText> },
                     {
                       title: "标签",
                       dataIndex: "Tags",
@@ -793,7 +793,7 @@ function Terms({ terms, posts, api, load, kind }) {
         rows={list}
         empty={"暂无" + label}
         columns={[
-          { title: label + "名称", dataIndex: "Name" },
+          { title: label + "名称", dataIndex: "Name", render: (v) => <TableText>{v}</TableText> },
           {
             title: "文章数量",
             key: "total",
