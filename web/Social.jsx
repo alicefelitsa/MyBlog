@@ -179,7 +179,7 @@ export function Friends({ api }) {
         api={api}
         afterDelete={load}
         rows={items}
-        width={795}
+        width={836}
         empty="还没有友情链接。"
         columns={[
           { title: "排序", dataIndex: "Priority", width: 75 },
@@ -195,11 +195,10 @@ export function Friends({ api }) {
               </Typography.Text>
             ),
           },
-          { title: "网站地址", dataIndex: "URL" },
+          { title: "网站地址", dataIndex: "URL", width: 240 },
           {
             title: "简介",
             dataIndex: "Description",
-            width: 150,
             render: (v) => v || "—",
           },
           {

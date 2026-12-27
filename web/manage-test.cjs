@@ -548,9 +548,16 @@ const { chromium } = require("playwright-core"),
     assert.equal(await articleDrawer.evaluate(el => el.offsetWidth), Math.round(p.viewportSize().width * 0.7));
     await p.screenshot({ path: "article-drawer.png" });
     await rich.fill("正文");
+    await rich.press("End");
+    await rich.press("Enter");
+    await p.keyboard.insertText("第二段");
+    await checkParagraphGap(".article-form .md-editor");
     await click("全屏编辑");
     assert.ok((await rich.boundingBox()).width > 1200);
+    await checkParagraphGap(".md-expanded .md-editor");
     await click("退出全屏");
+    await rich.press("Control+a");
+    await p.keyboard.insertText("正文");
     await rich.press("Control+a");
     await tool("加粗");
     await rich.locator("strong").waitFor();
@@ -569,12 +576,12 @@ const { chromium } = require("playwright-core"),
     const sourceButton = await p.locator(".md-modes").getByText("Markdown 源码").boundingBox();
     assert.ok(pickerButton.x > sourceButton.x && Math.abs(pickerButton.y + pickerButton.height / 2 - sourceButton.y - sourceButton.height / 2) < 2);
     await markdown.fill("## 章节\n\n这是一段长文。\n\n第二段。\n\n".repeat(60));
-    async function checkPreviewGap(container = ".article-preview") {
+    async function checkParagraphGap(container = ".article-preview") {
       const gap = await p.locator(container + " .md-content > p + p").first().evaluate(el =>
         el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom);
-      assert.ok(Math.abs(gap - 24) < 0.5, `预览段落间距为 ${gap}px`);
+      assert.ok(Math.abs(gap - 24) < 0.5, `${container} 段落间距为 ${gap}px`);
     }
-    await checkPreviewGap(".md-expanded .md-live");
+    await checkParagraphGap(".md-expanded .md-live");
     async function checkSync(selector, progress) {
       await p.locator(selector).evaluate((el, ratio) => {
         el.scrollTop = (el.scrollHeight - el.clientHeight) * ratio;
@@ -589,7 +596,7 @@ const { chromium } = require("playwright-core"),
     await checkSync(".md-live", 0.75);
     await p.keyboard.press("Escape");
     await p.locator(".md-expanded").waitFor({state:"detached"});
-    await checkPreviewGap(".md-live");
+    await checkParagraphGap(".md-live");
     await checkSync(".md-live", 1);
     await checkSync(".md-split textarea", 0);
     const previewMarkdown = originalMarkdown + "\n\n第二段";
@@ -597,7 +604,7 @@ const { chromium } = require("playwright-core"),
     await p.locator(".semi-sidesheet-footer").getByText("预览").click();
     await p.locator(".article-preview h2").getByText("未保存标题").waitFor();
     await p.locator(".article-preview-cover").evaluate(img => img.decode());
-    await checkPreviewGap();
+    await checkParagraphGap();
     assert.ok(await p.locator(".article-preview > h1").evaluate(el => {
       const style = getComputedStyle(el);
       return parseFloat(style.lineHeight) > parseFloat(style.fontSize);
@@ -656,7 +663,7 @@ const { chromium } = require("playwright-core"),
     await p.reload();
     await p.locator("tbody tr").filter({hasText:"验证文章"}).getByText("预览").click();
     await p.locator(".article-preview").getByText("已编辑的正文").waitFor();
-    await checkPreviewGap();
+    await checkParagraphGap();
     await checkOutsideClick(p.locator(".article-preview"));
     await click("关闭预览");
     await edit.click();
@@ -1161,6 +1168,7 @@ const { chromium } = require("playwright-core"),
     for (let i = 0; i < 4; i++) await submitModal("保存友链");
     assert.deepEqual(await linkErrors.allTextContents(), ["请填写站点名称"]);
     await p.getByPlaceholder("站点名称").fill("测试朋友");
+    await p.getByPlaceholder("一句话介绍").fill("分享摄影、阅读和日常生活的个人博客。".repeat(3));
     await p.getByPlaceholder("网站地址").fill("example.org");
     const logoInput = p.getByPlaceholder("图标地址（可选 HTTPS）");
     await logoInput.fill("http://example.org/logo.png");
@@ -1175,6 +1183,9 @@ const { chromium } = require("playwright-core"),
     await p.setViewportSize(linkViewport);
     await submitModal("保存友链");
     await p.getByText("测试朋友 ↗").waitFor();
+    const linkColumnWidth = async name => (await p.locator("th").filter({hasText:name}).boundingBox()).width;
+    assert.ok(Math.abs(await linkColumnWidth("网站地址") - 240) < 1);
+    assert.ok(await linkColumnWidth("简介") >= 249);
     await linkErrors.waitFor({state:"hidden"});
     assert.equal(linkRequests, 1);
     p.off("request", countLink);
