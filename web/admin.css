@@ -541,6 +541,8 @@ body .semi-modal-body {
   .md-modes .semi-button { padding-inline: 4px; }
 }
 .article-preview .md-content { margin-top: 24px; }
+.article-preview .md-content > p + p,
+.article-form .md-live .md-content > p + p { margin-top: 24px; }
 .md-editor .ProseMirror-selectednode { outline: 2px solid var(--semi-color-primary); }
 .picker-modal:has(.picker-library) .semi-modal-content {
   height: min(94dvh, calc(100dvh - 24px));

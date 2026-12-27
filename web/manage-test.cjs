@@ -568,7 +568,13 @@ const { chromium } = require("playwright-core"),
     const pickerButton = await p.locator('.md-modes [title="正文配图"]').boundingBox();
     const sourceButton = await p.locator(".md-modes").getByText("Markdown 源码").boundingBox();
     assert.ok(pickerButton.x > sourceButton.x && Math.abs(pickerButton.y + pickerButton.height / 2 - sourceButton.y - sourceButton.height / 2) < 2);
-    await markdown.fill("## 章节\n\n这是一段长文。\n\n".repeat(60));
+    await markdown.fill("## 章节\n\n这是一段长文。\n\n第二段。\n\n".repeat(60));
+    async function checkPreviewGap(container = ".article-preview") {
+      const gap = await p.locator(container + " .md-content > p + p").first().evaluate(el =>
+        el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom);
+      assert.ok(Math.abs(gap - 24) < 0.5, `预览段落间距为 ${gap}px`);
+    }
+    await checkPreviewGap(".md-expanded .md-live");
     async function checkSync(selector, progress) {
       await p.locator(selector).evaluate((el, ratio) => {
         el.scrollTop = (el.scrollHeight - el.clientHeight) * ratio;
@@ -583,18 +589,21 @@ const { chromium } = require("playwright-core"),
     await checkSync(".md-live", 0.75);
     await p.keyboard.press("Escape");
     await p.locator(".md-expanded").waitFor({state:"detached"});
+    await checkPreviewGap(".md-live");
     await checkSync(".md-live", 1);
     await checkSync(".md-split textarea", 0);
-    await markdown.fill(originalMarkdown);
+    const previewMarkdown = originalMarkdown + "\n\n第二段";
+    await markdown.fill(previewMarkdown);
     await p.locator(".semi-sidesheet-footer").getByText("预览").click();
     await p.locator(".article-preview h2").getByText("未保存标题").waitFor();
     await p.locator(".article-preview-cover").evaluate(img => img.decode());
+    await checkPreviewGap();
     assert.ok(await p.locator(".article-preview > h1").evaluate(el => {
       const style = getComputedStyle(el);
       return parseFloat(style.lineHeight) > parseFloat(style.fontSize);
     }));
     await click("返回编辑");
-    assert.equal(await p.locator(".article-form textarea").inputValue(), "## 未保存标题\n\n**正文**");
+    assert.equal(await p.locator(".article-form textarea").inputValue(), previewMarkdown);
     await p.locator(".article-form textarea").fill("正文");
     await p.locator(".article-form .semi-select").first().click();
     await click("新分类");
@@ -640,17 +649,19 @@ const { chromium } = require("playwright-core"),
     await edit.click();
     await click("Markdown 源码");
     assert.equal(await body.inputValue(), "正文");
-    await body.fill("已编辑的正文");
+    const savedMarkdown = "已编辑的正文\n\n第二段";
+    await body.fill(savedMarkdown);
     await p.locator(".semi-sidesheet-footer").getByText("保存").click();
     await sheet.waitFor({ state: "hidden" });
     await p.reload();
     await p.locator("tbody tr").filter({hasText:"验证文章"}).getByText("预览").click();
     await p.locator(".article-preview").getByText("已编辑的正文").waitFor();
+    await checkPreviewGap();
     await checkOutsideClick(p.locator(".article-preview"));
     await click("关闭预览");
     await edit.click();
     await click("Markdown 源码");
-    assert.equal(await body.inputValue(), "已编辑的正文");
+    assert.equal(await body.inputValue(), savedMarkdown);
     await p.locator(".semi-sidesheet-footer").getByText("取消").click();
     const token = await p.evaluate(() => sessionStorage.jwt);
     const api = async (path, method = "GET", data, status = 200) => {
