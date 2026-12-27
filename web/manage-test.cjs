@@ -1199,6 +1199,21 @@ const { chromium } = require("playwright-core"),
     const fullIntro = p.locator(".friend-description-full");
     await fullIntro.waitFor();
     assert.equal(await fullIntro.textContent(), linkIntro);
+    for (const [width, lines] of [[2000, 2], [2800, 1]]) {
+      await p.setViewportSize({width, height: linkViewport.height});
+      await fullIntro.waitFor({state:"hidden"});
+      await p.mouse.move(0, 0);
+      await introCell.hover();
+      assert.ok(await introCell.evaluate((el, count) =>
+        el.scrollHeight === el.clientHeight &&
+        Math.abs(el.clientHeight - count * parseFloat(getComputedStyle(el).lineHeight)) < 1, lines));
+      await p.waitForTimeout(250);
+      assert.equal(await fullIntro.isVisible(), false);
+    }
+    await p.mouse.move(0, 0);
+    await p.setViewportSize(linkViewport);
+    await introCell.hover();
+    await fullIntro.waitFor();
     await p.mouse.move(0, 0);
     await fullIntro.waitFor({state:"hidden"});
     assert.ok(await introCell.evaluate(el => {

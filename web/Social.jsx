@@ -1,6 +1,6 @@
 import { notifySuccess } from "./notifications.js";
 import { DataTable, ToolbarHint, actions } from "./DataTable.jsx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import FormModal from "./FormModal.jsx";
 import { friendErrors, textError, checkFields } from "./validation.jsx";
 import {
@@ -114,6 +114,33 @@ export function SocialSettings({ api }) {
     </Card>
   );
 }
+
+function FriendDescription({ text }) {
+  const ref = useRef(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, clipped]);
+
+  const description = <span ref={ref} className="friend-description">{text}</span>;
+  if (!clipped) return description;
+  return (
+    <Popover
+      trigger="hover"
+      position="top"
+      content={<div className="friend-description-full">{text}</div>}
+    >
+      {description}
+    </Popover>
+  );
+}
+
 export function Friends({ api }) {
   const [saving, setSaving] = useState(false);
   const [items, S] = useState([]),
@@ -200,15 +227,7 @@ export function Friends({ api }) {
           {
             title: "简介",
             dataIndex: "Description",
-            render: (v) => v ? (
-              <Popover
-                trigger="hover"
-                position="top"
-                content={<div className="friend-description-full">{v}</div>}
-              >
-                <span className="friend-description">{v}</span>
-              </Popover>
-            ) : "—",
+            render: (v) => v ? <FriendDescription text={v} /> : "—",
           },
           {
             title: "展示状态",
