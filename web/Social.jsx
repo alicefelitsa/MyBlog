@@ -199,7 +199,7 @@ export function Friends({ api }) {
           {
             title: "简介",
             dataIndex: "Description",
-            render: (v) => v || "—",
+            render: (v) => v ? <span className="friend-description" title={v}>{v}</span> : "—",
           },
           {
             title: "展示状态",

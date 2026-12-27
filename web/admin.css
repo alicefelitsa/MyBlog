@@ -480,6 +480,14 @@ body .semi-modal-body {
   margin: 12px auto;
   border-radius: var(--semi-border-radius-medium);
 }
+.friend-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .article-preview { max-width: 720px; margin: 0 auto; overflow-wrap: anywhere; }
 .article-preview > h1 {
   margin: 0 0 12px;

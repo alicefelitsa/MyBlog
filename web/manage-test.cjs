@@ -1168,7 +1168,8 @@ const { chromium } = require("playwright-core"),
     for (let i = 0; i < 4; i++) await submitModal("保存友链");
     assert.deepEqual(await linkErrors.allTextContents(), ["请填写站点名称"]);
     await p.getByPlaceholder("站点名称").fill("测试朋友");
-    await p.getByPlaceholder("一句话介绍").fill("分享摄影、阅读和日常生活的个人博客。".repeat(3));
+    const linkIntro = "分享摄影、阅读和日常生活的个人博客。".repeat(6);
+    await p.getByPlaceholder("一句话介绍").fill(linkIntro);
     await p.getByPlaceholder("网站地址").fill("example.org");
     const logoInput = p.getByPlaceholder("图标地址（可选 HTTPS）");
     await logoInput.fill("http://example.org/logo.png");
@@ -1186,6 +1187,12 @@ const { chromium } = require("playwright-core"),
     const linkColumnWidth = async name => (await p.locator("th").filter({hasText:name}).boundingBox()).width;
     assert.ok(Math.abs(await linkColumnWidth("网站地址") - 240) < 1);
     assert.ok(await linkColumnWidth("简介") >= 249);
+    const introCell = p.locator(".friend-description").filter({hasText:linkIntro});
+    assert.equal(await introCell.getAttribute("title"), linkIntro);
+    assert.ok(await introCell.evaluate(el => {
+      const line = parseFloat(getComputedStyle(el).lineHeight);
+      return Math.abs(el.clientHeight - 2 * line) < 1 && el.scrollHeight > el.clientHeight;
+    }));
     await linkErrors.waitFor({state:"hidden"});
     assert.equal(linkRequests, 1);
     p.off("request", countLink);
